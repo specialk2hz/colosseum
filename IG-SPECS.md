@@ -1087,6 +1087,14 @@ behaviour), so the roster as a whole hooks somewhat more.
   planner's own flights in a fight (IGX_FightFlight). 28 maps x 4 after the clean-up: frags 4.60, 336 u/s, hooks
   12.3/min, slingshots 6.2/bot/min -- unchanged.
 
+- **Map-change fix (2026-11-29):** the brain's clock (FloatTime) restarts with each map, and the planner kept its
+  per-bot times from the map before, which then lay in the future; "decided this think already" (`decided`) held for
+  the whole next map, so the planner replayed one stale decision. Seen on 27914: q2ctf1, the first map, 12.7% of bot
+  time over 400 u/s, the four maps after it 0.2-2.3% (benches, always fresh maps: 7.6-24.5%). IGX_NewMapCheck clears
+  a bot's planner state when one of its times is ahead of the clock (ai_ig_sling.c's state always had this guard).
+  Offline, 10 min of q2ctf1 then a map change: the second map 12.0% (a fresh start 12.5%). Affects every mode with
+  the planner, 27912's instagib included, from the second map of a session on.
+
 ## IG-41: `ig_chasespeed` -- a speedometer for chase cameras (off)
 
 - **Requirement:** `ig_chasespeed 1`: a spectator chasing a player sees that player's horizontal speed
