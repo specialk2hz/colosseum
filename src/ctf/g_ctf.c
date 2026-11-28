@@ -1487,6 +1487,8 @@ void CTFGrappleTouch(edict_t *self, edict_t *other, cplane_t *plane, csurface_t 
     if (self->owner->client->silencer_shots)
         volume = 0.2f;
 
+    if (IG_HookLatchFx(self, other, plane, volume))   // IG: LMCTF bite sound and sparks
+        return;
     gi.sound(self->owner, CHAN_RELIABLE + CHAN_WEAPON, gi.soundindex("weapons/grapple/grpull.wav"), volume, ATTN_NORM, 0);
     gi.sound(self, CHAN_WEAPON, gi.soundindex("weapons/grapple/grhit.wav"), volume, ATTN_NORM, 0);
 
@@ -1506,6 +1508,12 @@ void CTFGrappleDrawCable(edict_t *self)
     vec3_t  offset, start, end, f, r;
     vec3_t  dir;
     float   distance;
+
+    IG_HookHand(self);      // IG: the hand in old_origin, for the bots
+    if (IG_HookType() == IG_HOOK_LMCTF) {   // IG: LMCTF's cable and sounds instead
+        IG_HookFrame(self);
+        return;
+    }
 
     AngleVectors(self->owner->client->v_angle, f, r, NULL);
     VectorSet(offset, 16, 16, self->owner->viewheight - 8);
@@ -1657,6 +1665,8 @@ void CTFGrapplePull(edict_t *self)
             self->owner->client->ctf_grapplestate = CTF_GRAPPLE_STATE_HANG;
         }
 
+        if (IG_HookPull(self, hookdir, vlen))   // IG: hook styles (LMCTF's pull)
+            return;
         VectorNormalize(hookdir);
         VectorScale(hookdir, CTF_GRAPPLE_PULL_SPEED, hookdir);
         VectorCopy(hookdir, self->owner->velocity);
@@ -1692,6 +1702,8 @@ void CTFFireGrapple(edict_t *self, vec3_t start, vec3_t dir, int damage, int spe
     self->client->ctf_grapple = grapple;
     self->client->ctf_grapplestate = CTF_GRAPPLE_STATE_FLY; // we're firing, not on hook
     gi.linkentity(grapple);
+    IG_HookLook(grapple);   // IG: LMCTF hook model
+    IG_HookHand(grapple);   // IG: the hand in old_origin, for the bots
 
     tr = gi.trace(self->s.origin, NULL, NULL, grapple->s.origin, grapple, MASK_SHOT);
     if (tr.fraction < 1.0f) {
@@ -1730,8 +1742,9 @@ void CTFGrappleFire(edict_t *ent, const vec3_t g_offset, int damage, int effect)
     if (ent->client->silencer_shots)
         volume = 0.2f;
 
-    gi.sound(ent, CHAN_RELIABLE + CHAN_WEAPON, gi.soundindex("weapons/grapple/grfire.wav"), volume, ATTN_NORM, 0);
-    CTFFireGrapple(ent, start, forward, damage, CTF_GRAPPLE_SPEED, effect);
+    if (!IG_HookFireSound(ent, volume))   // IG: LMCTF fire sound (CTF-PLAN.md step 3)
+        gi.sound(ent, CHAN_RELIABLE + CHAN_WEAPON, gi.soundindex("weapons/grapple/grfire.wav"), volume, ATTN_NORM, 0);
+    CTFFireGrapple(ent, start, forward, IG_HookInitDamage(damage), IG_HookFlySpeed(CTF_GRAPPLE_SPEED), effect);   // IG: hook styles
 
 #if 0
     // send muzzle flash

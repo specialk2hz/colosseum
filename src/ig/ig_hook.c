@@ -210,6 +210,23 @@ bool IG_HookLatchFx(edict_t *hook, edict_t *other, cplane_t *plane, float volume
     return true;
 }
 
+/* Threewave's grapple (CTF-PLAN.md step 3): the owner's hand in old_origin, as
+   OSP_HookFrame keeps it for OSP's hook -- the bots tell their own hook by it
+   (be_ig_hook.c IG_OwnHook) -- with FL_OLDORGNOTSET so G_RunFrame keeps it. Not
+   sent to clients: old_origin goes out only for beams and RF_FRAMELERP models. */
+void IG_HookHand(edict_t *hook)
+{
+    edict_t *owner = hook->owner;
+    vec3_t  forward, right, offset;
+
+    if (!owner || !owner->client)
+        return;
+    hook->flags |= FL_OLDORGNOTSET;
+    AngleVectors(owner->client->v_angle, forward, right, NULL);
+    VectorSet(offset, 24, 8, owner->viewheight - 8);
+    P_ProjectSource(owner->client, owner->s.origin, offset, forward, right, hook->s.old_origin);
+}
+
 void IG_HookFrame(edict_t *hook)
 {
     edict_t *owner = hook->owner;

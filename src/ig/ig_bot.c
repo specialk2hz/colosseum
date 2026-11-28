@@ -34,13 +34,15 @@ void IG_BotLibVars(struct bot_library_s *lib)
 {
     cvar_t *on = gi.cvar("ig_bothook", "0", 0);
     cvar_t *cost = gi.cvar("ig_bothook_cost", "150", 0);
-    bool use, plan, nav;
+    bool use, plan, nav, ctfhook;
 
     if (!lib || !lib->botlib || Q_stricmp(lib->botlib->id, "q3"))
         return;
-    // The OSP hook is the one wired: its commands are `hook`/`unhook`.
-    // Threewave's (ctf) and arena's are later work.
-    use = on->value != 0 && BotTourneyHook();
+    // OSP's hook (`hook`/`unhook`) and CTF's offhand grapple (`hookon`/`hookoff`,
+    // since 2026-11-29); arena's is later work.
+    // CTF's offhand grapple too (CTF-PLAN.md step 3): `hookon`/`hookoff`, its speeds
+    ctfhook = G_Ruleset() == RULESET_CTF && gi.cvar("ctf_hook", "1", 0)->value != 0;   // g_ctf.c's default
+    use = on->value != 0 && (BotTourneyHook() || ctfhook);
     // ig-0.5: two layers.  ig_botplan, the movement: the planner (with or
     // without the hook: without it, runs and strafe hops only), its hook moves
     // when the bots have the hook, and the parts that need none (strafe
@@ -100,8 +102,8 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_climbaim", use && plan ? "1" : "0");
     lib->funcs.BotLibVarSet("ig_climbland", use && plan ? "1" : "0");
     // IG-34: the live hook's speeds, so the brain times its hooks for the style in use
-    lib->funcs.BotLibVarSet("ig_hookfly", va("%d", IG_HookFlySpeed((int)gi.cvar("hook_speed", "1600", 0)->value)));
-    lib->funcs.BotLibVarSet("ig_hookpull", va("%d", IG_HookPullSpeed((int)gi.cvar("hook_pullspeed", "1000", 0)->value)));
+    lib->funcs.BotLibVarSet("ig_hookfly", va("%d", IG_HookFlySpeed(ctfhook ? CTF_GRAPPLE_SPEED : (int)gi.cvar("hook_speed", "1600", 0)->value)));
+    lib->funcs.BotLibVarSet("ig_hookpull", va("%d", IG_HookPullSpeed(ctfhook ? CTF_GRAPPLE_PULL_SPEED : (int)gi.cvar("hook_pullspeed", "1000", 0)->value)));
     // IG-40: the movement planner in place of the trick-by-trick movement
     lib->funcs.BotLibVarSet("ig_plan", plan ? "1" : "0");   // with or without the hook: no hook, no hook options (bot_grapple)
     // ...which simulates the game's half of strafe chains (IG-31): the landing hop, folded into ig_botplan
@@ -111,10 +113,10 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_hookstyle", IG_HookType() == IG_HOOK_LMCTF ? "1" : "0");  // IG-40: the pull the planner simulates
     lib->funcs.BotLibVarSet("ig_slingup", IG_HookType() == IG_HOOK_LMCTF ? "100" : "0");   // IG-34: LMCTF slings hook up
     // the server's hook_sky, for the lava escape (IG-9)
-    lib->funcs.BotLibVarSet("ig_hooksky", IG_HookSky((int)gi.cvar("hook_sky", "0", 0)->value) ? "1" : "0");   // IG-34: per style
+    lib->funcs.BotLibVarSet("ig_hooksky", !ctfhook && IG_HookSky((int)gi.cvar("hook_sky", "0", 0)->value) ? "1" : "0");   // IG-34: per style; Threewave's never takes the sky
     if (use) {
-        lib->funcs.BotLibVarSet("cmd_grappleon", IG_HOOKON);
-        lib->funcs.BotLibVarSet("cmd_grappleoff", IG_HOOKOFF);
+        lib->funcs.BotLibVarSet("cmd_grappleon", ctfhook ? "hookon" : IG_HOOKON);
+        lib->funcs.BotLibVarSet("cmd_grappleoff", ctfhook ? "hookoff" : IG_HOOKOFF);
     }
     {
         cvar_t *extra = gi.cvar("ig_botlibvars", "", 0);
