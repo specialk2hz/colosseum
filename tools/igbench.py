@@ -136,6 +136,11 @@ def play(paths, so, wdir, spec, args):
     script = ['wait 20']
     for n in names:
         script += ['sv addbot "%s" %d' % (n, spec['skill']), 'wait 5']
+    if args.prerun:
+        # a map change before the window, as a server's second map: state the
+        # game or the brain keeps across maps shows (the planner's stale clock,
+        # 2026-11-29, hid from fresh-map benches for days)
+        script += botduel.waits(args.prerun) + ['gamemap %s' % m, 'wait 20']
     script += botduel.waits(botduel.WARMUP['dm'])
     script += ['sv botstats reset', 'sv igstats reset']
     if args.demo:
@@ -157,7 +162,7 @@ def play(paths, so, wdir, spec, args):
     try:
         r = subprocess.run(argv, cwd=wdir, input='\n'.join(script) + '\n', text=True, env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors='replace',
-                           timeout=spec['frames'] / 20 + 600)
+                           timeout=(spec['frames'] + spec.get('prerun', 0)) / 20 + 600)
         text, rc = r.stdout, r.returncode
     except subprocess.TimeoutExpired as e:
         text = e.stdout.decode('latin1') if isinstance(e.stdout, bytes) else (e.stdout or '')
@@ -190,7 +195,7 @@ def parse(text, spec, names):
     res = {'spec': spec, 'problems': [], 'clients': []}
     lines = text.splitlines()
     loads = sum(1 for l in lines if l.startswith('SpawnServer:'))
-    if loads != 1:
+    if loads != (2 if spec.get('prerun') else 1):
         res['problems'].append('the map loaded %d times' % loads)
     try:
         start = next(i for i, l in enumerate(lines) if l.startswith('igstats reset '))
@@ -262,7 +267,7 @@ def cmd_run(args, paths):
     so = botduel.shim(paths)
     seeds = list(range(1, int(args.seeds) + 1)) if args.seeds.isdigit() else [int(s) for s in args.seeds.split(',')]
     args.seeds = seeds
-    meta = {'cfg': args.cfg, 'set': args.set, 'aasdir': args.aasdir, 'maps': args.maps, 'seeds': seeds, 'frames': args.frames,
+    meta = {'cfg': args.cfg, 'set': args.set, 'prerun': args.prerun, 'aasdir': args.aasdir, 'maps': args.maps, 'seeds': seeds, 'frames': args.frames,
             'bots': args.bots, 'skill': args.skill, 'lib': paths.lib,
             'git': subprocess.run(['git', '-C', ROOT, 'describe', '--always', '--dirty'],
                                   capture_output=True, text=True).stdout.strip(),
@@ -279,7 +284,7 @@ def cmd_run(args, paths):
             r = json.loads(l)
             if r.get('valid'):
                 done.add(match_id(r['spec']))
-    specs = [{'map': m, 'seed': s, 'frames': args.frames, 'bots': args.bots, 'skill': args.skill}
+    specs = [{'map': m, 'seed': s, 'frames': args.frames, 'bots': args.bots, 'skill': args.skill, 'prerun': args.prerun}
              for m in args.maps.split(',') for s in seeds]
     todo = [s for s in specs if match_id(s) not in done]
     print('igbench: %d matches, %d to play, %d jobs' % (len(specs), len(todo), args.jobs))
@@ -479,6 +484,7 @@ def main():
     p.add_argument('--label', default='')
     p.add_argument('--aasdir', help='take the maps\' Q3 .aas files from here (default: the install\'s q3bot/maps)')
     p.add_argument('--demo', action='store_true', help='record a server-side demo of each window')
+    p.add_argument('--prerun', type=int, default=0, help='frames to play before a map change to the same map; the window comes after it (0: a fresh map)')
     p.add_argument('-j', '--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p = sub.add_parser('report', help='report.md and matches.csv for a run')
     p.add_argument('-o', '--out', required=True)

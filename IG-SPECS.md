@@ -1094,6 +1094,8 @@ behaviour), so the roster as a whole hooks somewhat more.
   a bot's planner state when one of its times is ahead of the clock (ai_ig_sling.c's state always had this guard).
   Offline, 10 min of q2ctf1 then a map change: the second map 12.0% (a fresh start 12.5%). Affects every mode with
   the planner, 27912's instagib included, from the second map of a session on.
+  Since then `igbench.py run --prerun N` plays N frames, changes map (to the same map) and measures after it, as a
+  server's second map: a check for state carried across maps.
 
 ## IG-41: `ig_chasespeed` -- a speedometer for chase cameras (off)
 
