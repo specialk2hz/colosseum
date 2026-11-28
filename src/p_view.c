@@ -616,8 +616,10 @@ static void P_FallingDamage(edict_t *ent)
         // out of arena.cfg; everywhere else DF_NO_FALLING decides.
         if (G_Ruleset() == RULESET_ARENA
             ? arenas[ent->client->resp.context].fallingdamage != 0
-            : (!deathmatch->value || !((int)dmflags->value & DF_NO_FALLING)))
+            : (!deathmatch->value || !((int)dmflags->value & DF_NO_FALLING))) {
+            IG_StatsFall(ent, damage); // IG: falling damage in the igstats window
             T_Damage(ent, world, world, dir, ent->s.origin, vec3_origin, damage, 0, 0, MOD_FALLING);
+        }
     } else {
         ent->s.event = EV_FALLSHORT;
         return;

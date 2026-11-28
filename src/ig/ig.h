@@ -18,6 +18,7 @@ int IG_StartBlaster(void);
 // IG-4: `sv igstats` (ig_stats.c).
 bool IG_ServerCommand(const char *cmd);
 void IG_StatsFrame(void);
+void IG_StatsFall(edict_t *ent, int damage);
 // ig_ctfstats.c: CTF counters in the igstats window (CTF-PLAN.md, the benchmark)
 void IG_CtfStatsReset(void);
 void IG_CtfStatsFrame(void);

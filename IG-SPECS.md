@@ -1247,6 +1247,12 @@ behaviour), so the roster as a whole hooks somewhat more.
   flag pickups end in a capture, carriers killed 31.5/10 min, carry to a capture 39 s (q2ctf6 95 s), carrier speed
   250 u/s (instagib bots 339, Billy ~417), a flag at home 31% of the time and unguarded 40% of that, a teammate
   within 512 of the carrier 53% of the carry.
+- **Fall damage** (2026-11-29): `igstats client` lines carry `falldmg` and `falls` (falling damage taken in the
+  window, falls that hurt; IG_StatsFall at P_FallingDamage), reported as fall damage/min and hurting falls/min.
+- **Planner and map knowledge in CTF** (CTF-PLAN.md step 2, same 56 matches, work/ctfbench/planner-2026-11-29.md):
+  carrier speed 250 -> 294 u/s, all bots 247 -> 281 u/s, time over 400 u/s 0.8 -> 14.5% (all sig.); fall damage
+  1.0 -> 2.5 hp/min, hurting falls 0.21 -> 0.44/min (sig., small); captures 5.2 -> 5.5/10 min, pickups captured
+  17.0 -> 17.7%, frags and deaths level (n.s.). Faster carriers alone do not capture more: they die as often.
 
 ## IG-48: `ig_botplanclimb` -- climbs as planner moves, fired on the run (folded into `ig_botplan`)
 

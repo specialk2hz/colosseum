@@ -65,6 +65,7 @@ typedef struct {
     float   dist;
     float   nearest;
     int     nearframes, crowd, fast, faster;
+    int     falldmg, falls;         // falling damage taken in the window, and the falls that hurt
     int     padflight, padhooked;   // frame a pad launched it (0: not flying one), a hook used since
     vec3_t  padstart;
     int     shots0;             // p_acc rail shots when the window opened
@@ -401,6 +402,18 @@ IG_StatsPush
 A trigger_push launched `other` (g_trigger.c, trigger_push_touch).
 =================
 */
+/* Falling damage (p_view.c P_FallingDamage, where it is applied): for the
+   planner in modes with fall damage (CTF-PLAN.md step 2). */
+void IG_StatsFall(edict_t *ent, int damage)
+{
+    int i = ent - g_edicts - 1;
+
+    if (!igs.open || !ent->client || i < 0 || i >= MAX_CLIENTS)
+        return;
+    igs.cl[i].falldmg += damage;
+    igs.cl[i].falls++;
+}
+
 void IG_StatsPush(edict_t *other)
 {
     ig_cl_t *c;
@@ -441,10 +454,11 @@ static void IG_StatsReport(void)
         gi.dprintf("igstats client %d alive %d upper %d dist %d pads %d hooks %d "
                    "hookframes %d climbs %d lives %d contacts %d contactframes %d shots %d "
                    "railhits %d nearest %d nearframes %d crowd %d fast %d faster %d "
-                   "name %s\n",
+                   "falldmg %d falls %d name %s\n",
                    i, c->alive, c->upper, (int)c->dist, c->pads, c->hooks,
                    c->hookframes, c->climbs, c->lives, c->contacts, c->contactframes,
                    IG_RailShots(ent) - c->shots0, IG_RailHits(ent) - c->railhits0, (int)c->nearest, c->nearframes, c->crowd, c->fast, c->faster,
+                   c->falldmg, c->falls,
                    ent->client->pers.netname);
     }
 }

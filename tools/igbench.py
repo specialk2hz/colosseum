@@ -326,6 +326,8 @@ METRICS = [
     ('crowd', 'crowded %', lambda c, fr: 100.0 * c['crowd'] / c['alive'] if c.get('alive') and 'crowd' in c else None),
     ('contact', 'to contact s', lambda c, fr: c['contactframes'] * FRAME_S / c['contacts'] if c['contacts'] else None),
     ('suicides', 'suicides/min', lambda c, fr: c['suicides'] / (fr * FRAME_S / 60)),
+    ('falldmg', 'fall damage/min', lambda c, fr: c['falldmg'] / (c['alive'] * FRAME_S / 60) if c.get('alive') and 'falldmg' in c else None),
+    ('falls', 'hurting falls/min', lambda c, fr: c['falls'] / (c['alive'] * FRAME_S / 60) if c.get('alive') and 'falls' in c else None),
 ]
 
 
