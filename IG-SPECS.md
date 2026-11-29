@@ -1356,6 +1356,9 @@ navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark m
   the server repo's deploy.sh now installs the brain's botfiles, which no step did before.
 - **Drill** (IG-43's `ig_paddrill`): `ig_paddrillvia` takes several waypoints (`x_y_z+x_y_z`), `ig_paddrilltime`
   the time limit, `ig_paddrilldebug 1` prints the routing from where the bot is.
+- **Carrier log** (`ig_ctfdebug 1`, tool, 2026-11-29): an `igcarry` line a second per flag carrier (team, flag, long-term
+  goal, the rush's away time, both flags, position). First read in CTF-PLAN.md step 4: 86% of carrying is in a standoff
+  (the bot's own flag taken too), where the stock rule's 5-15 s "walk near the base" sends carriers back out.
 - **Weapon switch log** (`ig_weaplog 1`, tool): an `igweap` line per switch -- q2ctf1: 14 switches per bot-minute,
   half back within 3 s (listed for later, CTF-PLAN.md).
 
