@@ -412,6 +412,8 @@ void IG_StatsFall(edict_t *ent, int damage)
         return;
     igs.cl[i].falldmg += damage;
     igs.cl[i].falls++;
+    if (gi.cvar("ig_moverec", "0", 0)->integer)    // where it happened, for the drop drills
+        gi.dprintf("igfall %d %d %d at %.0f %.0f %.0f\n", level.framenum, i, damage, ent->s.origin[0], ent->s.origin[1], ent->s.origin[2]);
 }
 
 void IG_StatsPush(edict_t *other)

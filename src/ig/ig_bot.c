@@ -70,6 +70,11 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_gapjumps", nav ? "1" : "0");   // IG-46, folded into ig_botnav; read at map load
     lib->funcs.BotLibVarSet("ig_fastjumps", nav ? "1" : "0");   // IG-47, folded into ig_botnav (ig-0.5); read at map load
     lib->funcs.BotLibVarSet("ig_ladder", gi.cvar("ig_botladder", "0", 0)->value ? "1" : "0");   // Q2 ladders: face them, 45 deg (every mode)
+    // Falling damage for the planner's price (fall damage 2026-11-29): on when the
+    // mode has it (P_FallingDamage); CTF's grapple spares a landing made hooked or
+    // within two frames of the let-go, so a hook down is a safe way down there.
+    lib->funcs.BotLibVarSet("ig_falldamage", !G_IsCampaign() && !((int)dmflags->value & DF_NO_FALLING) ? "1" : "0");
+    lib->funcs.BotLibVarSet("ig_hookfallsafe", ctfhook ? "1" : "0");
     lib->funcs.BotLibVarSet("ig_highground", nav ? "1" : "0");   // idle bots take the high ground (from IG-7), ig_botnav
     lib->funcs.BotLibVarSet("ig_padreach", use && nav ? "1" : "0");   // IG-43, folded into ig_botnav; read at map load
     lib->funcs.BotLibVarSet("ig_paddrill", gi.cvar("ig_paddrill", "0", 0)->string);   // IG-43: the pad drill (a testing aid)
@@ -299,6 +304,34 @@ bool IG_Respot(edict_t *ent, const char *why)
     return true;
 }
 
+/*
+Freeing a stuck bot: a teleport to a spawn point, except in CTF, where a
+teleport would carry a flag (or a defender) out of trouble for free. There the
+bot dies as by `kill`: it respawns the normal way and a flag it carried drops
+where it was stuck.
+
+TEMPORARY (Billy, 2026-11-29): the kill is a stopgap until bots free
+themselves -- on their own, and when two bots block each other (a ladder, a
+doorway). The aim is that this watchdog never fires; then the CTF kill goes.
+*/
+static void IG_UnstuckBot(edict_t *ent, const char *why)
+{
+    if (G_Ruleset() == RULESET_CTF) {
+        gi.dprintf("ig: unstuck %s by death (%s, CTF) at %.0f %.0f %.0f\n", ent->client->pers.netname, why,
+                   ent->s.origin[0], ent->s.origin[1], ent->s.origin[2]);
+        ent->flags &= ~FL_GODMODE;
+        ent->health = 0;
+        meansOfDeath = MOD_SUICIDE;
+        {
+            vec3_t at;
+            VectorCopy(ent->s.origin, at);
+            player_die(ent, ent, ent, 100000, at);
+        }
+        return;
+    }
+    IG_Respot(ent, why);
+}
+
 void IG_BotUnstuck(edict_t *ent, const usercmd_t *ucmd)
 {
     static cvar_t *on, *still;
@@ -328,7 +361,7 @@ void IG_BotUnstuck(edict_t *ent, const usercmd_t *ucmd)
     else if (!ig_stuck[n].solid)
         ig_stuck[n].solid = level.framenum;
     else if (level.framenum - ig_stuck[n].solid >= IG_UNSTUCK_SOLID) {
-        IG_Respot(ent, "solid");
+        IG_UnstuckBot(ent, "solid");
         ig_stuck[n].frame = -1;
         return;
     }
@@ -340,7 +373,7 @@ void IG_BotUnstuck(edict_t *ent, const usercmd_t *ucmd)
         ig_stuck[n].since = level.framenum;
         VectorCopy(ent->s.origin, ig_stuck[n].at);
     } else if (still->value > 0 && level.framenum - ig_stuck[n].since >= still->value * BASE_FRAMERATE) {
-        IG_Respot(ent, "still");
+        IG_UnstuckBot(ent, "still");
         ig_stuck[n].frame = -1;
     }
 }

@@ -94,6 +94,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 39 | `ig_botarcsafe` | flight check before let-go / hop | movement | retired, removed in ig-0.5 | neutral; replaced by the planner (IG-40) |
 | 49 | `ig_links` (libvar, experiment) | measured link times: bots' own area-to-area times priced into the routing | -- | retired, removed in ig-0.5 | 28 maps: per-route pricing frags -0.35/min, -8 u/s; per-area speed factors level, no gain; momentum jumps not more often |
 | 50 | `sv igstats` CTF lines (tool) | the CTF benchmark: flag events and per-window flag, base and carrier tallies | -- | tool | 14 maps baseline: 5.3 caps/10 min, 17% of pickups captured, carriers 250 u/s |
+| 51 | brain libvars `ig_planwater`, `ig_plandrop`, `ig_planfall`, `ig_planfar` (with `ig_botplan`) | CTF movement on q2ctf1: the LMCTF grapple for bots, swimming in the simulator, hooks through water and up ladder shafts, grapple-downs at drops, fall damage priced, far-target hooks, a stuck hook let go | -- | trial (27914 only) | q2ctf1 9 x 10 min vs grapple-downs off: fall damage 1.47 -> 1.26 hp/min, hooks 8.0 -> 11.0/min, carriers 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.); an earlier cut without the ceiling roll: fall damage 0.64, captures level |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1241,6 +1242,57 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-51: CTF movement on q2ctf1 -- water, ladders, drops (trial, 2026-11-29)
+
+All in the brain's planner and simulator (game_q3/ai_ig_plan.c, ai_ig_pmove.c), on top of the existing
+navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark map), 10 bots, 10 min matches.
+
+- **The LMCTF grapple for bots in CTF** (CTF-PLAN.md step 3): Threewave's offhand grapple styled by `hook_type lmctf`;
+  14 maps x 4 against the planner alone: hooks 5.6/min, slingshots 3.9/bot/min, over 400 u/s 14.5 -> 16.7% (sig.),
+  captures 5.7 -> 6.1 (n.s.).
+- **Swimming in the simulator:** Q2PRO's water level, water friction, swimming along the full view at half speed and
+  the jump out of water; the hook pulls through water damped by its friction.
+- **Water and ladders** (`ig_planwater` 1): in water, and where the route swims, water-jumps or climbs a ladder, the
+  planner weighs hooks aimed along the route (its points, the goal, a ladder's top raised a body height) against the
+  stock swim or climb priced by its route time (`ig_planwatermargin` 0.3). 3 x 10 min: hooks started in water
+  1 -> 203, armour trips hooked on the way out 0/29 -> 12/15, frozen ladder thinks 119 -> 20 per match.
+  Billy's flag-to-flag water run (work/billy-ctf1-water-route-2026-11-29.log, 20.1 s) as a drill: bots ~23 s median,
+  best 19.7 (25.8 without); the underwater leg 12.0 s against his 13.1.
+- **No hanging on ladders** (`ig_ladder`): a bot on a ladder with no climbing input keeps climbing the way it went,
+  and reverses after `ig_ladderflip` 1 s blocked (a bot above, usually): frozen ladder thinks 334 -> 119 per match.
+- **The stuck watchdog in CTF** (IG-30, game side): a stuck bot dies as by `kill` instead of being moved to a spawn
+  point, so a carried flag drops where it was stuck. Temporary (Billy): until bots free themselves.
+- **A stuck hook let go:** our hook pulling while the bot is still for `ig_planhookstuck` 0.6 s is let go (Slash hung
+  6 minutes at the red pipe mouth; the stuck watchdog spares a hooked bot).
+- **Fall damage priced** (`ig_planfall` 1): the simulator takes P_FallingDamage on every landing (water and CTF's
+  grapple exemption -- hooked, or within two frames of the let-go -- included; game libvars `ig_falldamage`,
+  `ig_hookfallsafe`); `ig_planfallhp` 0.05 s a point, x1-x4 as health falls, x2 carrying a flag, a deadly fall
+  `ig_planfalldeath` 20 s. The game logs each hit as `igfall` with `ig_moverec`.
+- **Far-target hooks** (`ig_planfar`, off by default): aimed at the route's far points and the goal, 8/20/35 up
+  (Billy's 34-degree hook toward the red flag). Alone they took carriers 338 -> 352 u/s but fall damage
+  1.2 -> 3.9 hp/min; with fall pricing the damage is level (9 x 10 min). Off until approved.
+- **Grapple-downs** (`ig_plandrop` 1; Billy's three on q2ctf1, work/billy-ctf1-grapple-down-2026-11-29.log): at a
+  walk-off or jump down of `ig_plandropmin` 150+ units, or falling where the simulated fall lands that far below, the
+  planner always takes a hook if one works (`ig_plandropalways`): slingshots to a wall ahead, or a hook at the floor
+  below held through the landing (with a jump-first version), worth `ig_plandropbonus` 0.2 s for its controlled
+  landing; one drop in `ig_plandropceilchance` 0.2 the bot fancies the ceiling over the drop. At a drop, and in the air
+  after its hook, a hook reaches only as far as it flies in `ig_planhookmaxfly` 0.6 s (480 units for LMCTF; OSP
+  unchanged): LMCTF's slow hook took 0.9 s to walls 700 out. Not at speed: a bot over `ig_plandropspeed` 400 u/s flies
+  the drop. Drills (one bot, each spot ~90 runs): spot 2 (the rockets-and-cells ledge) hooked 11 -> 88%, landed
+  hooked 6 -> 75%; spot 3 (the red ladder shaft) 0 -> 100%; spot 1 (the flag-room drop) 0 -> 100%, but 0.9 -> 1.8 s.
+  Matches (q2ctf1, 9 x 10 min, far hooks on both sides): grapple-downs on vs off -- fall damage 1.47 -> 1.26 hp/min,
+  hooks 8.0 -> 11.0/min, carrier speed 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.), captures 4.8 -> 3.6
+  (n.s.). The cut before the ceiling roll and the follow-up rules had fall damage 0.64 and captures level (4.7):
+  the occasional ceiling hook is a style that costs time and damage in matches. Open: the flag runs' loss.
+- **Round-trip drill** (q2ctf1, blue bot): blue flag -> blue shaft -> water -> red shaft -> red flag and back,
+  `ig_paddrillviarange 64` so the flag is touched: 13 of 19 runs back in 90 s, median 50.1 s, 7 captures.
+- **Tried, removed:** straight-up/down shaft anchors at ladders (no gain in the drill); a reach cap on every LMCTF
+  hook (all bots 320 -> 287 u/s); a grapple-down bonus of 0 or 0.4 (0.2 was best).
+- **Drill** (IG-43's `ig_paddrill`): `ig_paddrillvia` takes several waypoints (`x_y_z+x_y_z`), `ig_paddrilltime`
+  the time limit, `ig_paddrilldebug 1` prints the routing from where the bot is.
+- **Weapon switch log** (`ig_weaplog 1`, tool): an `igweap` line per switch -- q2ctf1: 14 switches per bot-minute,
+  half back within 3 s (listed for later, CTF-PLAN.md).
 
 ## IG-50: the CTF benchmark (tool, 2026-11-29)
 
