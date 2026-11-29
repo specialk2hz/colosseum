@@ -1264,9 +1264,9 @@ behaviour), so the roster as a whole hooks somewhat more.
 ## IG-51: CTF movement on q2ctf1 -- water, ladders, drops (trial, 2026-11-29)
 
 All in the brain's planner and simulator (game_q3/ai_ig_plan.c, ai_ig_pmove.c), on top of the existing
-navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark map), 10 bots, 10 min matches.
+navigation files; nothing per map. Measured on q2ctf1 (the CTF benchmark map), 10 bots, 10 min matches.
 
-- **The LMCTF grapple for bots in CTF** (CTF-PLAN.md step 3): Threewave's offhand grapple styled by `hook_type lmctf`;
+- **The LMCTF grapple for bots in CTF** (the CTF plan's hook step): Threewave's offhand grapple styled by `hook_type lmctf`;
   14 maps x 4 against the planner alone: hooks 5.6/min, slingshots 3.9/bot/min, over 400 u/s 14.5 -> 16.7% (sig.),
   captures 5.7 -> 6.1 (n.s.).
 - **Swimming in the simulator:** Q2PRO's water level, water friction, swimming along the full view at half speed and
@@ -1357,10 +1357,10 @@ navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark m
 - **Drill** (IG-43's `ig_paddrill`): `ig_paddrillvia` takes several waypoints (`x_y_z+x_y_z`), `ig_paddrilltime`
   the time limit, `ig_paddrilldebug 1` prints the routing from where the bot is.
 - **Carrier log** (`ig_ctfdebug 1`, tool, 2026-11-29): an `igcarry` line a second per flag carrier (team, flag, long-term
-  goal, the rush's away time, both flags, position). First read in CTF-PLAN.md step 4: 86% of carrying is in a standoff
+  goal, the rush's away time, both flags, position). First read (IG-50's CTF analysis notes): 86% of carrying is in a standoff
   (the bot's own flag taken too), where the stock rule's 5-15 s "walk near the base" sends carriers back out.
 - **Weapon switch log** (`ig_weaplog 1`, tool): an `igweap` line per switch -- q2ctf1: 14 switches per bot-minute,
-  half back within 3 s (listed for later, CTF-PLAN.md).
+  half back within 3 s (listed for later: the CTF plan's weapons step).
 
 ## IG-50: the CTF benchmark (tool, 2026-11-29)
 
@@ -1379,10 +1379,33 @@ navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark m
   within 512 of the carrier 53% of the carry.
 - **Fall damage** (2026-11-29): `igstats client` lines carry `falldmg` and `falls` (falling damage taken in the
   window, falls that hurt; IG_StatsFall at P_FallingDamage), reported as fall damage/min and hurting falls/min.
-- **Planner and map knowledge in CTF** (CTF-PLAN.md step 2, same 56 matches, work/ctfbench/planner-2026-11-29.md):
+- **Planner and map knowledge in CTF** (the CTF plan's planner step, same 56 matches, work/ctfbench/planner-2026-11-29.md):
   carrier speed 250 -> 294 u/s, all bots 247 -> 281 u/s, time over 400 u/s 0.8 -> 14.5% (all sig.); fall damage
   1.0 -> 2.5 hp/min, hurting falls 0.21 -> 0.44/min (sig., small); captures 5.2 -> 5.5/10 min, pickups captured
   17.0 -> 17.7%, frags and deaths level (n.s.). Faster carriers alone do not capture more: they die as often.
+- **CTF analysis notes** (moved here from the retired CTF-PLAN.md, 2026-11-29; the plan itself is the CTF Bot Ideas
+  doc, claude.ai/artifact/GAyEwH6xfnwveZpchdRd1N):
+  - Recordings: work/ctfbench/rec-q2ctf1 (12 x 10 min, all bots) and `trouble.py <map> <log|dir>` (every trouble
+    spot named by the nearest item). Bots walking out and back is ~11% of bot time, mostly normal goal behaviour
+    (item detours, following an escorted teammate, flag events); real route reversals ~7% of it. Role flip-flops are
+    rare (A->B->A 0.07/bot-min; on a flag take 10% of the team turn to return it).
+  - Carrier data: brain libvar `ig_ctfdebug 1` (`igcarry` lines) read by work/ctfbench/carry.py (`S=<bench dir's
+    parent> carry.py <bench dir name>`). q2ctf1 6 x 10 min: 120 carries, 28 captured; 86% of carrying in the
+    standoff (own flag taken too), where the stock Q3 rule's 5-15 s "walk near the base" (rushbaseaway_time) drops
+    the base goal; 78 of 92 carrier deaths then.
+  - One recorded 27913 match: work/ctf-27913-q2ctf1-match-2026-11-29.log (ig_moverec 2 + ig_movedebug 1, 15 min,
+    3-3), read by work/ctfbench/match.py (carries, escorts, defence near the stand, kill weapons, items by touch):
+    own flag home 15/24%, stand guarded 36/32% of that, kills ~84 (super shotgun 65, rockets and railgun 0).
+  - Items on ledges (parked): q2ctf1's ledge rockets and cells, 0 visits in every bench, though a bot sent there
+    climbs it 91/91 in ~1.2 s. Bots take items only as detours of up to 1.5 s (BotNearbyGoal range 150); the route
+    prices a climb at `ig_bothook_cost` 1.5 s + distance (2.65 s there, twice real); as a long-term goal it loses to
+    the floor rockets nearer the flag; `ig_bothook_cost 50` alone gave 0 visits. Fix: climbs priced by flight + pull,
+    a detour allowance for items a hook away; climb prices are shared with instagib.
+  - The quad on the way in: q2ctf1's quad (112 856 272); Billy's quad runs went quad -> enemy flag in 16.2 s (water) and
+    17.1 s (main), the drill bots 17.9 and 15.9 s -- only the choice is missing.
+  - Weapon flip-flopping: q2ctf1 2 x 10 min, 14 switches per bot-minute, half back within 3 s (shotgun <-> super
+    shotgun, the rocket launcher too); BotChooseWeapon (ai_dmq3.c) re-picks every think from fw_weap.c's distance-
+    stepped weights, no hysteresis. Log: `ig_weaplog 1`.
 
 ## IG-48: `ig_botplanclimb` -- climbs as planner moves, fired on the run (folded into `ig_botplan`)
 
