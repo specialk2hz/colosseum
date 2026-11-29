@@ -67,9 +67,11 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_funcwall", plan ? "1" : "0");   // IG-35, folded into ig_botplan
     lib->funcs.BotLibVarSet("ig_padbounce", plan ? "1" : "0");   // IG-42, folded into ig_botplan
     lib->funcs.BotLibVarSet("ig_roamgoal", nav ? "1" : "0");   // IG-44, folded into ig_botnav
+    lib->funcs.BotLibVarSet("ig_platarea", nav ? "1" : "0");   // a plat below its top is not its top yet (ig_botnav)
     lib->funcs.BotLibVarSet("ig_gapjumps", nav ? "1" : "0");   // IG-46, folded into ig_botnav; read at map load
     lib->funcs.BotLibVarSet("ig_fastjumps", nav ? "1" : "0");   // IG-47, folded into ig_botnav (ig-0.5); read at map load
     lib->funcs.BotLibVarSet("ig_ladder", gi.cvar("ig_botladder", "0", 0)->value ? "1" : "0");   // Q2 ladders: face them, 45 deg (every mode)
+    lib->funcs.BotLibVarSet("ig_arm", gi.cvar("ig_botarm", "0", 0)->value ? "1" : "0");   // B2: arm up, fight only when armed (full-weapons modes)
     // Falling damage for the planner's price (fall damage 2026-11-29): on when the
     // mode has it (P_FallingDamage); CTF's grapple spares a landing made hooked or
     // within two frames of the let-go, so a hook down is a safe way down there.

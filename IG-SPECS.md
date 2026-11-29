@@ -96,6 +96,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 50 | `sv igstats` CTF lines (tool) | the CTF benchmark: flag events and per-window flag, base and carrier tallies | -- | tool | 14 maps baseline: 5.3 caps/10 min, 17% of pickups captured, carriers 250 u/s |
 | 51 | brain libvars `ig_planwater`, `ig_plandrop`, `ig_planfall`, `ig_planfar` (with `ig_botplan`) | CTF movement on q2ctf1: the LMCTF grapple for bots, swimming in the simulator, hooks through water and up ladder shafts, grapple-downs at drops, fall damage priced, far-target hooks, a stuck hook let go; under-water hook fans and ladders priced for the hook (Billy's timed water carry: drill median 24.9 -> 22.8 s, best 18.9, Billy 18.6); turn hooks (q2ctf1 all bots 315 -> 324 u/s) | -- | trial (27914 only) | q2ctf1 9 x 10 min vs grapple-downs off: fall damage 1.47 -> 1.26 hp/min, hooks 8.0 -> 11.0/min, carriers 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.); an earlier cut without the ceiling roll: fall damage 0.64, captures level |
 | 52 | `ig_captimes` | CTF capture times in the capture message, and each map's fastest captures (ten players, the best bot), saved at once, shown with `captimes`, in the observer menu and at the level's end | ctf (trial) | trial (27914 only) | the table survives a restart (scratch server, 2026-11-29) |
+| 53 | `ig_botarm` (brain libvar `ig_arm`) | B2: bots arm up before any task (a strong weapon with ammo, health + armour 80) and fight only when armed: unarmed bots retreat and never chase, weak guns hold fire beyond 160 units, the super shotgun closes in to 70 | ctf (trial) | trial (27913) | q2ctf1 6 x 10 min: armed 19.9 -> 9.8 s after a spawn, deaths before armed 30 -> 15%, weak-gun kills 16 -> 2%, pickups captured 21 -> 42%, carriers killed 15.5 -> 8.0/10 min (all sig.); the 14 maps the same way; railgun as a second gun: railgun kills 0 -> 14% on q2ctf1 |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1243,6 +1244,43 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-53: `ig_botarm` -- arm up, fight only when armed (trial, 2026-11-29; B2 of the CTF behaviour plan)
+
+- **Requirement (Billy, 2026-11-29):** no more blaster spam; bots get strong weapons after spawning and avoid fights
+  until armed; re-arm every time (a bot is nearly useless without proper guns, armour or health); unarmed bots almost
+  always run; the super shotgun is strong up close and its holder wants to get close.
+- **What:** game_q3/ai_ig_arm.c (libvar `ig_arm`, pushed from `ig_botarm`; off = the stock brain). Armed = a strong
+  weapon with ammo: rocket launcher 5 rockets, railgun 5 slugs, chaingun 50 bullets, hyperblaster or BFG 50 cells,
+  super shotgun 10 shells; fit = health + armour `ig_armfit` 80. A bot neither armed nor fit (not a carrier, not a
+  defender of a key area) drops its long-term goal, a team task included, for the arm-up item goal
+  (IG_BotChooseArmItem in botlib/be_ai_goal.c: only the items IG_ArmWant names -- a strong weapon it lacks, ammo for
+  one it has, armour under 50, health under 80; guns first while unarmed -- worth their weight over the travel time,
+  taken items avoided while they respawn); at most `ig_armmax` 30 s a spell, then `ig_armcool` 15 s off. Unarmed bots
+  retreat from every fight (BotWantsToRetreat) and never chase; the blaster, shotgun and machinegun hold fire beyond
+  `ig_armclose` 160 units (BotCheckAttack); the super shotgun's fighting distance is `ig_armssgdist` 70 (BotAttackMove;
+  140 for every weapon before). Hooks: one line each in ai_dmnet.c BotLongTermGoal and ai_dmq3.c.
+- **Measured (q2ctf1, 6 x 10 min, 10 bots, the CTF test settings, against B1's baseline; work/ctfbench/b2-q2ctf1):**
+  time from spawn to armed 19.9 -> 9.8 s, to a heavy weapon 54.3 -> 30.7 s, lives armed 71 -> 84%, deaths before armed
+  30 -> 15%, fights started unarmed 33 -> 19%, blaster shots 4.4 -> 2.6/bot/min, kills with weak guns 16 -> 2%, red
+  armour 4.8 -> 14.2/10 min; CTF: pickups captured 21 -> 42%, flag at home 21 -> 39%, home flag unguarded 51 -> 28%,
+  carriers killed 15.5 -> 8.0/10 min, returns 11.8 -> 4.8 (all sig.), captures 4.0 -> 6.0/10 min (n.s.); frags level;
+  bot speed 324 -> 300 u/s and upper level 57 -> 47% (sig.: more item runs); hooks 11.6 -> 13.1/min. The 14 rotation
+  maps x 2 (work/ctfbench/b2-maps, against b1-maps): armed 10.4 -> 5.6 s, deaths before armed 24 -> 13%, fights started
+  unarmed 33 -> 21%, blaster 8.2 -> 3.1 shots/bot/min, weak-gun kills 9 -> 2%, pickups captured 20 -> 34%, flag at home
+  30 -> 40%, carriers killed 30 -> 18/10 min (all sig.); captures 7.1 -> 8.3, frags, speed level.
+- **The railgun as a second gun** (Billy: more railgun; `ig_armrail` 1): q2ctf1's railguns lie down a lift off each
+  flag room and its rocket launchers by the flags, so arming up ended at the rocket launcher: railgun kills 0. An armed,
+  fit bot without a railgun now takes one up within `ig_armraildist` 1200 units in a straight line and `ig_armrailtt`
+  45 s of route (loose on purpose: the navigation prices a lift at 50 + height x 100 / speed, baked into the map's
+  file -- 39 s from the blue flag to its railgun, which a drill bot runs in 8.3 s median), looked for every
+  `ig_armrailwait` 4 s, at most 15 s a spell. And a bot on a plat well below its top is in the area it is really in
+  (botlib BotReachabilityArea, libvar `ig_platarea`, with `ig_botnav`): it had been taken for already at the top, so a
+  bot that grappled down a lift shaft onto the rising plat stood still and rode it back up (5 s of an 11 s trip).
+  q2ctf1 6 x 10 min against B2 without them (work/ctfbench/b2p-q2ctf1): railgun pickups 0 -> 27/10 min, railgun kills
+  0 -> 14%, super shotgun kills 51 -> 40%, flag at home 39 -> 61%, carriers killed 8.0 -> 5.5/10 min (sig.); frags,
+  captures (6.0 -> 5.0), speed level. Without the plat fix frags fell 0.66 -> 0.54/min. Open: a bot that reaches the
+  floor beside a raised lift can still stand there and step back on (the navigation's areas under a lift).
 
 ## IG-52: `ig_captimes` -- capture times and the fastest-capture table (trial, 2026-11-29)
 
