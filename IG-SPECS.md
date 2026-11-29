@@ -1285,8 +1285,17 @@ navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark m
   hooks 8.0 -> 11.0/min, carrier speed 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.), captures 4.8 -> 3.6
   (n.s.). The cut before the ceiling roll and the follow-up rules had fall damage 0.64 and captures level (4.7):
   the occasional ceiling hook is a style that costs time and damage in matches. Open: the flag runs' loss.
+- **Since** (2026-11-29, same day): the always-hook rule only where the plain drop hurts (`ig_plandropalwayshurt` 1:
+  spot 1, beside the red flag, went 1.8 s back to 0.9); a pinned CTF grapple let go game-side when the bot covers under
+  48 units in 1.5 s while pulling (bots dragged along the floor below the walkways for up to 3 minutes; IG_BotHookPinned);
+  item detours in water with the hook x `ig_nbgwatermul` 2.5 (q2ctf1 9 x 10 min: red armour visits 43 -> 73). q2ctf1
+  9 x 10 min against grapple-downs off: fall damage 1.47 -> 1.12 hp/min (sig.), carriers 344 -> 342 u/s, all bots 320 ->
+  318 (level), captures 4.8 -> 4.4 and pickups captured 27 -> 23% (n.s.), hooks 8.0 -> 10.7/min (sig.). Instagib, 28
+  maps x 2 x 5 min, the new movement on vs off: frags 4.32 -> 4.37/min, rail accuracy 25.1 -> 25.2%, 341 -> 345 u/s
+  (all level); hooks 12.5 -> 13.9/min and slingshots 6.6 -> 8.0/bot/min (sig.).
 - **Round-trip drill** (q2ctf1, blue bot): blue flag -> blue shaft -> water -> red shaft -> red flag and back,
-  `ig_paddrillviarange 64` so the flag is touched: 13 of 19 runs back in 90 s, median 50.1 s, 7 captures.
+  `ig_paddrillviarange 64` so the flag is touched: 13 of 19 runs back in 90 s, median 50.1 s, 7 captures; with the
+  pinned-grapple let-go 24 of 24, median 48.7 s, 14 captures.
 - **Tried, removed:** straight-up/down shaft anchors at ladders (no gain in the drill); a reach cap on every LMCTF
   hook (all bots 320 -> 287 u/s); a grapple-down bonus of 0 or 0.4 (0.2 was best).
 - **Drill** (IG-43's `ig_paddrill`): `ig_paddrillvia` takes several waypoints (`x_y_z+x_y_z`), `ig_paddrilltime`

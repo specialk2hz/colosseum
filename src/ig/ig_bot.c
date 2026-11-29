@@ -332,6 +332,35 @@ static void IG_UnstuckBot(edict_t *ent, const char *why)
     IG_Respot(ent, why);
 }
 
+/*
+A bot pinned on its own CTF grapple: pulling, and still for 1 s -> let go
+(2026-11-29: on q2ctf1 a bot's LMCTF-style pull held it in the corner at the top of
+the blue shaft for a minute; the brain's hook detection missed it, and the stuck
+watchdog below spares a hooked bot). Game side, so it holds whatever the brain does.
+*/
+static int ig_pinned[MAX_CLIENTS];
+static vec3_t ig_pinat[MAX_CLIENTS];
+
+/* ...judged by ground covered, not speed: bots dragged along the floor at ~85 u/s,
+ * bouncing on and off it, hung on for up to 3 minutes below q2ctf1's walkways */
+static void IG_BotHookPinned(edict_t *ent, int n)
+{
+    if (!ent->client->ctf_grapple || ent->client->ctf_grapplestate < CTF_GRAPPLE_STATE_PULL) {
+        ig_pinned[n] = 0;
+        return;
+    }
+    if (!ig_pinned[n] || ig_pinned[n] > level.framenum || Distance(ent->s.origin, ig_pinat[n]) > 48) {
+        ig_pinned[n] = level.framenum;
+        VectorCopy(ent->s.origin, ig_pinat[n]);
+        return;
+    }
+    if (level.framenum - ig_pinned[n] >= BASE_FRAMERATE * 3 / 2) {
+        gi.dprintf("ig: hook pinned %d let go at %.0f %.0f %.0f\n", n, ent->s.origin[0], ent->s.origin[1], ent->s.origin[2]);
+        CTFPlayerResetGrapple(ent);
+        ig_pinned[n] = 0;
+    }
+}
+
 void IG_BotUnstuck(edict_t *ent, const usercmd_t *ucmd)
 {
     static cvar_t *on, *still;
@@ -343,6 +372,8 @@ void IG_BotUnstuck(edict_t *ent, const usercmd_t *ucmd)
         on = gi.cvar("ig_botunstuck", "0", 0);
         still = gi.cvar("ig_botunstuck_time", "10", 0);
     }
+    if ((ent->flags & FL_BOT) && n >= 0 && n < MAX_CLIENTS && ent->health > 0 && !ent->deadflag)
+        IG_BotHookPinned(ent, n);
     if (!on->integer || !(ent->flags & FL_BOT) || n < 0 || n >= MAX_CLIENTS ||
         ent->health <= 0 || ent->deadflag || ent->movetype == MOVETYPE_NOCLIP || G_IsObserver(ent))
         return;
