@@ -1254,7 +1254,10 @@ behaviour), so the roster as a whole hooks somewhat more.
   table, which is written only when a level ends on its own.
 - **Shown:** a line under the capture message on a new fastest time (players: the record; otherwise the rank, to the
   player); `captimes` in the console, any time (Threewave's team play has no OSP menu); a "Fastest Captures" entry in
-  Threewave's observer menu (top five on screen, ten in the console); the top three and the best bot at the level's end.
+  Threewave's observer menu, under Chase Camera (a menu page with all ten and the best bot, open until the player
+  returns or closes it); the top three and the best bot at the level's end.
+- **Teleports:** a carry teleported by a drill or by the stuck/lava rescue is timed but not tabled (a drill put
+  a 0.4 s bot time on q2ctf1, 2026-11-29).
 - **Hooks:** g_ctf.c's capture message and flag pickup, g_cmds.c's command chain, p_hud.c's BeginIntermission, the
   joinmenu row. Reset in the fork's server.cfg; on only on 27914's launch until approved.
 

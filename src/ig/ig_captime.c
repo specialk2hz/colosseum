@@ -135,6 +135,16 @@ void IG_CapTimeTake(edict_t *player, bool frombase)
     igct_carry[i].frombase = frombase;
 }
 
+/* ig_bot.c, when a drill moves its bot: a carry that was teleported is no run, so it is timed
+ * but kept off the table (the next pickup from a stand counts again) */
+void IG_CapTimeVoid(edict_t *player)
+{
+    int i = player - g_edicts - 1;
+
+    if (i >= 0 && i < MAX_CLIENTS)
+        igct_carry[i].frombase = false;
+}
+
 /* g_ctf.c, at a capture, in place of its message: the message, with the time when on */
 void IG_CapTimeCapture(edict_t *player, const char *flagname)
 {
@@ -223,11 +233,16 @@ bool IG_CapTimesCommand(edict_t *ent, const char *cmd)
     return true;
 }
 
-/* Threewave's observer menu (g_ctf.c joinmenu): the table, on the screen and in the console */
+/* Threewave's observer menu (g_ctf.c joinmenu): the table as a menu page of its own, like Credits --
+ * it stays until the player picks "Return to Main Menu" or closes the menu */
+void CTFReturnToMain(edict_t *ent, ctf_pmenuhnd_t *p);
+
+#define IG_CT_MENUROWS  17
 void IG_CapTimesMenu(edict_t *ent, ctf_pmenuhnd_t *p)
 {
-    char buf[1024], t[32];
-    size_t len = 0;
+    static char text[IG_CT_MENUROWS][40];
+    ctf_pmenu_t page[IG_CT_MENUROWS];
+    char t[32];
     int k;
 
     ctf_PMenu_Close(ent);
@@ -236,19 +251,29 @@ void IG_CapTimesMenu(edict_t *ent, ctf_pmenuhnd_t *p)
         return;
     }
     IG_CapTimesLoad();
-    len += Q_snprintf(buf + len, sizeof(buf) - len, "Fastest captures on %s\n\n", level.mapname);
-    for (k = 0; k < 5 && igct.rows[k].tenths && len < sizeof(buf); k++) {
-        IG_CapTimeText(igct.rows[k].tenths, t, sizeof(t));
-        len += Q_snprintf(buf + len, sizeof(buf) - len, "%d. %s %s\n", k + 1, igct.rows[k].name, t);
+    for (k = 0; k < IG_CT_MENUROWS; k++) {
+        text[k][0] = 0;
+        page[k].text = text[k];
+        page[k].align = CTF_PMENU_ALIGN_LEFT;
+        page[k].SelectFunc = NULL;
     }
-    if (igct.bot.tenths && len < sizeof(buf)) {
+    Q_snprintf(text[0], sizeof(text[0]), "*Fastest Captures");
+    Q_snprintf(text[1], sizeof(text[1]), "*%s", level.mapname);
+    page[0].align = page[1].align = CTF_PMENU_ALIGN_CENTER;
+    /* the panel is 24 characters wide: "10. " + 12 of the name + the time */
+    for (k = 0; k < IG_CT_ROWS && igct.rows[k].tenths; k++) {
+        IG_CapTimeText(igct.rows[k].tenths, t, sizeof(t));
+        Q_snprintf(text[3 + k], sizeof(text[0]), "%2d. %-12.12s%8s", k + 1, igct.rows[k].name, t);
+    }
+    if (igct.bot.tenths) {
         IG_CapTimeText(igct.bot.tenths, t, sizeof(t));
-        len += Q_snprintf(buf + len, sizeof(buf) - len, "\nbot: %s %s\n", igct.bot.name, t);
+        Q_snprintf(text[14], sizeof(text[0]), "bot %-12.12s%8s", igct.bot.name, t);
     }
     if (!igct.rows[0].tenths && !igct.bot.tenths)
-        Q_snprintf(buf, sizeof(buf), "No capture times on %s yet.", level.mapname);
-    gi.centerprintf(ent, "%s", buf);
-    IG_CapTimesPrint(ent, IG_CT_ROWS);	/* all ten in the console */
+        Q_snprintf(text[3], sizeof(text[0]), "No capture times yet.");
+    Q_snprintf(text[16], sizeof(text[0]), "Return to Main Menu");
+    page[16].SelectFunc = CTFReturnToMain;
+    ctf_PMenu_Open(ent, page, -1, IG_CT_MENUROWS, NULL);   /* copies the rows */
 }
 
 /* p_hud.c, BeginIntermission: the top three and the best bot, to everyone */

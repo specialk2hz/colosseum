@@ -29,6 +29,7 @@ void IG_CapTimeCapture(edict_t *player, const char *flagname);
 bool IG_CapTimesCommand(edict_t *ent, const char *cmd);
 void IG_CapTimesIntermission(void);
 struct ctf_pmenuhnd_s;
+void IG_CapTimeVoid(edict_t *player);
 void IG_CapTimesMenu(edict_t *ent, struct ctf_pmenuhnd_s *p);
 void IG_StatsPush(edict_t *other);
 
