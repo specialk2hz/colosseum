@@ -3443,7 +3443,7 @@ static const int jmenu_match = 3;
 static const int jmenu_red = 5;
 static const int jmenu_blue = 7;
 static const int jmenu_chase = 9;
-static const int jmenu_reqmatch = 11;
+static const int jmenu_reqmatch = 12;   // IG: IG-52 one row down, Fastest Captures sits under Chase Camera
 
 ctf_pmenu_t joinmenu[] = {
     { "*Quake II",          CTF_PMENU_ALIGN_CENTER, NULL },
@@ -3456,9 +3456,9 @@ ctf_pmenu_t joinmenu[] = {
     { "Join Blue Team",     CTF_PMENU_ALIGN_LEFT, CTFJoinTeam2 },
     { NULL,                 CTF_PMENU_ALIGN_LEFT, NULL },
     { "Chase Camera",       CTF_PMENU_ALIGN_LEFT, CTFChaseCam },
+    { "Fastest Captures",   CTF_PMENU_ALIGN_LEFT, IG_CapTimesMenu },   // IG: IG-52 (with ig_captimes)
     { "Credits",            CTF_PMENU_ALIGN_LEFT, CTFCredits },
     { NULL,                 CTF_PMENU_ALIGN_LEFT, NULL },
-    { "Fastest Captures",   CTF_PMENU_ALIGN_LEFT, IG_CapTimesMenu },   // IG: IG-52 (with ig_captimes)
     { "Use [ and ] to move cursor", CTF_PMENU_ALIGN_LEFT, NULL },
     { "ENTER to select",    CTF_PMENU_ALIGN_LEFT, NULL },
     { "ESC to Exit Menu",   CTF_PMENU_ALIGN_LEFT, NULL },

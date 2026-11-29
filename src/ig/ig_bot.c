@@ -241,6 +241,7 @@ bool IG_DrillCommand(edict_t *ent)
                    origin[0], origin[1], origin[2], ent->s.origin[0], ent->s.origin[1], ent->s.origin[2],
                    inuse, globals.num_edicts, last);
     }
+    IG_CapTimeVoid(ent);    // IG-52: a teleported carry stays off the fastest-capture table
     G_PlayerResetGrapple(ent);
     gi.unlinkentity(ent);
     VectorCopy(origin, ent->s.origin);
@@ -285,6 +286,7 @@ bool IG_Respot(edict_t *ent, const char *why)
     gi.dprintf("ig: respot %d %s at %.0f %.0f %.0f\n", (int)(ent - g_edicts) - 1, why,
                ent->s.origin[0], ent->s.origin[1], ent->s.origin[2]);
 
+    IG_CapTimeVoid(ent);    // IG-52: a teleported carry stays off the fastest-capture table
     G_PlayerResetGrapple(ent);
     gi.unlinkentity(ent);
     VectorCopy(origin, ent->s.origin);
