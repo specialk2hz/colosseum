@@ -1347,9 +1347,10 @@ navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark m
   hooks level. Instagib 28 maps x 2: frags, speed level; hooks 14.0 -> 15.2/min (sig.) -- the open item of hooking
   more than Billy. Note for drills: a waypoint is the planner's goal, so it plans to arrive there, not to pass at
   speed (Billy enters the blue corridor at 800 u/s on one pull; the waypointed bot at 300).
-- **No walking bots under the planner** (2026-11-29): Q3's walker trait (Crash alone of the 44 characters, 1.0) sets
-  MFL_WALK, so every stock move went at 200 u/s -- on 27914's drill Crash averaged 283 u/s against 430 for the filler
-  bot, runs 32-37 s against ~25. Ignored while the planner is on (`ig_planwalker 0`; 1 = the trait as upstream).
+- **No walking bots** (2026-11-29, Billy: the trait does not belong in this mod): Q3's walker trait (Crash alone of the
+  44 characters, 1.0) sets MFL_WALK, so every stock move went at 200 u/s -- on 27914's drill Crash averaged 283 u/s
+  against 430 for the filler bot, runs 32-37 s against ~25. Crash's character file now has it at 0 (data, every mode);
+  the server repo's deploy.sh now installs the brain's botfiles, which no step did before.
 - **Drill** (IG-43's `ig_paddrill`): `ig_paddrillvia` takes several waypoints (`x_y_z+x_y_z`), `ig_paddrilltime`
   the time limit, `ig_paddrilldebug 1` prints the routing from where the bot is.
 - **Weapon switch log** (`ig_weaplog 1`, tool): an `igweap` line per switch -- q2ctf1: 14 switches per bot-minute,
