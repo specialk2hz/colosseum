@@ -24,6 +24,12 @@ void IG_CtfStatsReset(void);
 void IG_CtfStatsFrame(void);
 void IG_CtfStatsReport(void);
 void IG_CtfEvent(const char *kind, edict_t *player, int flagteam);
+void IG_CapTimeTake(edict_t *player, bool frombase);
+void IG_CapTimeCapture(edict_t *player, const char *flagname);
+bool IG_CapTimesCommand(edict_t *ent, const char *cmd);
+void IG_CapTimesIntermission(void);
+struct ctf_pmenuhnd_s;
+void IG_CapTimesMenu(edict_t *ent, struct ctf_pmenuhnd_s *p);
 void IG_StatsPush(edict_t *other);
 
 // IG-6: the Q3 bots' hook (ig_bot.c).  bot_library_t is bot/bl_main.h's.

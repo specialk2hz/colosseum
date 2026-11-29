@@ -919,8 +919,7 @@ bool CTFPickup_Flag(edict_t *ent, edict_t *other)
             // flag, he's just won!
 
             if (other->client->pers.inventory[ITEM_INDEX(enemy_flag_item)]) {
-                gi.bprintf(PRINT_HIGH, "%s captured the %s flag!\n",
-                           other->client->pers.netname, CTFOtherTeamName(ctf_team));
+                IG_CapTimeCapture(other, CTFOtherTeamName(ctf_team)); // IG: IG-52 the message, with the capture's time
                 IG_CtfEvent("capture", other, ctf_team == CTF_TEAM1 ? CTF_TEAM2 : CTF_TEAM1); // IG: CTF benchmark
                 other->client->pers.inventory[ITEM_INDEX(enemy_flag_item)] = 0;
 
@@ -986,6 +985,7 @@ bool CTFPickup_Flag(edict_t *ent, edict_t *other)
 
     other->client->pers.inventory[ITEM_INDEX(flag_item)] = 1;
     other->client->resp.ctf_flagsince = level.time;
+    IG_CapTimeTake(other, !(ent->spawnflags & DROPPED_ITEM)); // IG: IG-52 capture times
 
     // pick up the flag
     // if it's not a dropped flag, we just make is disappear
@@ -3458,7 +3458,7 @@ ctf_pmenu_t joinmenu[] = {
     { "Chase Camera",       CTF_PMENU_ALIGN_LEFT, CTFChaseCam },
     { "Credits",            CTF_PMENU_ALIGN_LEFT, CTFCredits },
     { NULL,                 CTF_PMENU_ALIGN_LEFT, NULL },
-    { NULL,                 CTF_PMENU_ALIGN_LEFT, NULL },
+    { "Fastest Captures",   CTF_PMENU_ALIGN_LEFT, IG_CapTimesMenu },   // IG: IG-52 (with ig_captimes)
     { "Use [ and ] to move cursor", CTF_PMENU_ALIGN_LEFT, NULL },
     { "ENTER to select",    CTF_PMENU_ALIGN_LEFT, NULL },
     { "ESC to Exit Menu",   CTF_PMENU_ALIGN_LEFT, NULL },

@@ -450,6 +450,7 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 | `ig_botpeace` | Bots pick no enemies and hunt nobody, they only move: for watching their movement | 27 |
 | `ig_botwalkway` | Near lava, slingshots and chains stay on the walkway instead of flying off its edge | 29 |
 | `ig_botunstuck` | A bot stuck inside something solid (q2dm1pro's lift) or in one spot for 10 s goes back to a spawn point, frags untouched; in CTF it dies instead (a carried flag drops there), for now | 30 |
+| `ig_captimes` | CTF: each capture message shows how long the carry took, and each map keeps its fastest captures (ten players and the best bot), saved at once so restarts keep them; `captimes` in the console, "Fastest Captures" in the observer menu, the top three at the level's end | 52 |
 | `ig_botladder` | Bots face a ladder to climb it, as Quake II needs; the stock bots looked straight up and fell off | -- |
 | `hook_type lmctf`, `ig_hookvote "osp lmctf"` | Hook styles: LMCTF 6.0's hook (800 u/s, gravity while pulled, glide-in, no sky, its model, cable and sounds) beside OSP's; the vote menu's hook row picks Disabled / OSP / LMCTF. Bots use it too (they get the live hook speeds; within 13 u/s of what LMCTF's speed allows). Needs lmctf-hook.pak in the gamedir | 34 |
 | `ig_drill` | Testing aid: one bot drills every hook-climb route (or one, over and over) and logs each try | 37 |

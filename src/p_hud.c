@@ -17,6 +17,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 */
 
 #include "g_local.h"
+#include "ig/ig.h"   // IG: IG-52
 #include "bot/p_observer.h"
 #include "arena/arena.h"
 // BeginIntermission closes every arena's round record, which is
@@ -266,6 +267,7 @@ void BeginIntermission(edict_t *targ)
 
     if (level.intermission_framenum)
         return;     // already activated
+    IG_CapTimesIntermission();  // IG: IG-52 the map's fastest captures
 
     game.autosaved = false;
 

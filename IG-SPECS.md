@@ -95,6 +95,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 49 | `ig_links` (libvar, experiment) | measured link times: bots' own area-to-area times priced into the routing | -- | retired, removed in ig-0.5 | 28 maps: per-route pricing frags -0.35/min, -8 u/s; per-area speed factors level, no gain; momentum jumps not more often |
 | 50 | `sv igstats` CTF lines (tool) | the CTF benchmark: flag events and per-window flag, base and carrier tallies | -- | tool | 14 maps baseline: 5.3 caps/10 min, 17% of pickups captured, carriers 250 u/s |
 | 51 | brain libvars `ig_planwater`, `ig_plandrop`, `ig_planfall`, `ig_planfar` (with `ig_botplan`) | CTF movement on q2ctf1: the LMCTF grapple for bots, swimming in the simulator, hooks through water and up ladder shafts, grapple-downs at drops, fall damage priced, far-target hooks, a stuck hook let go | -- | trial (27914 only) | q2ctf1 9 x 10 min vs grapple-downs off: fall damage 1.47 -> 1.26 hp/min, hooks 8.0 -> 11.0/min, carriers 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.); an earlier cut without the ceiling roll: fall damage 0.64, captures level |
+| 52 | `ig_captimes` | CTF capture times in the capture message, and each map's fastest captures (ten players, the best bot), saved at once, shown with `captimes`, in the observer menu and at the level's end | ctf (trial) | trial (27914 only) | the table survives a restart (scratch server, 2026-11-29) |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1242,6 +1243,20 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-52: `ig_captimes` -- capture times and the fastest-capture table (trial, 2026-11-29)
+
+- **What** (Billy: his route timing on each capture; a leaderboard per map that survives restarts): src/ig/ig_captime.c.
+  The capture message gains the carry's time from the carrier's own pickup ("Greed captured the BLUE flag! (1m20.3s)").
+  A run from the flag stand (not a dropped flag picked up again) enters the map's table: the ten fastest players and
+  the one fastest bot. Written at once to `captimes/<port>/<map>` under the game's write root (one line per entry:
+  tenths, name, date, bot), so a restart, a crash or a map changed by vote loses nothing -- unlike OSP's high-score
+  table, which is written only when a level ends on its own.
+- **Shown:** a line under the capture message on a new fastest time (players: the record; otherwise the rank, to the
+  player); `captimes` in the console, any time (Threewave's team play has no OSP menu); a "Fastest Captures" entry in
+  Threewave's observer menu (top five on screen, ten in the console); the top three and the best bot at the level's end.
+- **Hooks:** g_ctf.c's capture message and flag pickup, g_cmds.c's command chain, p_hud.c's BeginIntermission, the
+  joinmenu row. Reset in the fork's server.cfg; on only on 27914's launch until approved.
 
 ## IG-51: CTF movement on q2ctf1 -- water, ladders, drops (trial, 2026-11-29)
 
