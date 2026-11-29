@@ -94,7 +94,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 39 | `ig_botarcsafe` | flight check before let-go / hop | movement | retired, removed in ig-0.5 | neutral; replaced by the planner (IG-40) |
 | 49 | `ig_links` (libvar, experiment) | measured link times: bots' own area-to-area times priced into the routing | -- | retired, removed in ig-0.5 | 28 maps: per-route pricing frags -0.35/min, -8 u/s; per-area speed factors level, no gain; momentum jumps not more often |
 | 50 | `sv igstats` CTF lines (tool) | the CTF benchmark: flag events and per-window flag, base and carrier tallies | -- | tool | 14 maps baseline: 5.3 caps/10 min, 17% of pickups captured, carriers 250 u/s |
-| 51 | brain libvars `ig_planwater`, `ig_plandrop`, `ig_planfall`, `ig_planfar` (with `ig_botplan`) | CTF movement on q2ctf1: the LMCTF grapple for bots, swimming in the simulator, hooks through water and up ladder shafts, grapple-downs at drops, fall damage priced, far-target hooks, a stuck hook let go | -- | trial (27914 only) | q2ctf1 9 x 10 min vs grapple-downs off: fall damage 1.47 -> 1.26 hp/min, hooks 8.0 -> 11.0/min, carriers 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.); an earlier cut without the ceiling roll: fall damage 0.64, captures level |
+| 51 | brain libvars `ig_planwater`, `ig_plandrop`, `ig_planfall`, `ig_planfar` (with `ig_botplan`) | CTF movement on q2ctf1: the LMCTF grapple for bots, swimming in the simulator, hooks through water and up ladder shafts, grapple-downs at drops, fall damage priced, far-target hooks, a stuck hook let go; under-water hook fans and ladders priced for the hook (Billy's timed water carry: drill median 24.9 -> 22.8 s, best 18.9, Billy 18.6) | -- | trial (27914 only) | q2ctf1 9 x 10 min vs grapple-downs off: fall damage 1.47 -> 1.26 hp/min, hooks 8.0 -> 11.0/min, carriers 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.); an earlier cut without the ceiling roll: fall damage 0.64, captures level |
 | 52 | `ig_captimes` | CTF capture times in the capture message, and each map's fastest captures (ten players, the best bot), saved at once, shown with `captimes`, in the observer menu and at the level's end | ctf (trial) | trial (27914 only) | the table survives a restart (scratch server, 2026-11-29) |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
@@ -1313,6 +1313,31 @@ navigation files; nothing per map. Measured on q2ctf1 (CTF-PLAN.md's benchmark m
   pinned-grapple let-go 24 of 24, median 48.7 s, 14 captures.
 - **Tried, removed:** straight-up/down shaft anchors at ladders (no gain in the drill); a reach cap on every LMCTF
   hook (all bots 320 -> 287 u/s); a grapple-down bonus of 0 or 0.4 (0.2 was best).
+- **Billy's timed water carry** (2026-11-29, work/billy-ctf1-routes-timed-2026-11-29.log: blue flag to red base through
+  the water, 18.6 s; he is on the hook most of the way under water). As a drill (6 x 5 min, ~75 runs a side), old ->
+  new: median 24.9 -> 22.8 s, best 21.3 -> 18.9 s. What changed:
+  - `ig_planwaterfan` 1: under water, hooks fanned round the way ahead (the next three route points, 30 degrees round
+    each, straight up once; any wall 150+ out; up to `ig_planwaterfanmax` 14 anchors): inside a pipe the route's own
+    points are seldom in sight, so only the stock swim was left. 25.7 -> 24.3 s alone.
+  - `ig_planladderpen` 1 s: with a hook, a route that climbs or descends a ladder within `ig_planladderdist2` 400
+    units costs that much more (the navigation prices q2ctf1's exit shaft at 1.5 s; the stock climb took 3+). The
+    shaft out of the water, bottom to top: 2.7 -> 1.9 s median (Billy 1.1).
+  - `ig_planstockpen` 1 s: by a ladder, out of water, the stock move is priced that much over its route time (the shaft
+    rim to the water: priced 0.7 s, taken 1.6).
+  - `ig_planladderdrop` 1 / `ig_planladderair` 1: off the rim of a drop beside a ladder, falling or airborne on the
+    route's way down, the drop's logic rather than the stock ladder descent (it took the bot for on the ladder, backed it
+    up and pressed jump, back onto the rim).
+  - `ig_plandropdownonly` 1: the always-hook rule at a drop takes only hooks whose simulation ends at least
+    `ig_plandropmin`/2 below (it had picked a slingshot back the way the bot came).
+  - Debug `ig_plandebug 7`: every option with its flown time, the route time from its end, its penalties and its end.
+  Still behind Billy: the rim of the shaft down (1.6 s to drop in, Billy 0.7: a narrow shaft the bot overshoots at a
+  run; he hooks straight down off the edge), the pipe (7.1 s, Billy 5.6) and the shallow corridor. Other routes:
+  main and fast main level (dry); mixed median 35.3 -> 36.0, best 33.1 -> 29.1 -- its way out of the flooded room is a
+  navigation choice (the bot leaves by the west side, Billy hooks up the east). q2ctf1 6 x 10 min, 10 bots: all level
+  (carry to capture 67 -> 44 s n.s.), hooks 10.6 -> 11.6/min (sig.); instagib 28 maps: level.
+  Tried, removed: a reach cap on hooks under water (400: 24.5 s, 600: 23.8; Billy's bite in 0.2-0.4 s, but the bot's
+  long pulls pay); on the rim itself the drop's hooks (they pull into the lip: rim 2.2-2.7 s), the planner's own run off
+  it, a straight run at the reach's end, and the drop test trusting the route (2.7 s).
 - **Drill** (IG-43's `ig_paddrill`): `ig_paddrillvia` takes several waypoints (`x_y_z+x_y_z`), `ig_paddrilltime`
   the time limit, `ig_paddrilldebug 1` prints the routing from where the bot is.
 - **Weapon switch log** (`ig_weaplog 1`, tool): an `igweap` line per switch -- q2ctf1: 14 switches per bot-minute,
