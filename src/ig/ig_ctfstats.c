@@ -5,7 +5,7 @@ as published by the Free Software Foundation; either version 2
 of the License, or (at your option) any later version.
 */
 // src/ig/ig_ctfstats.c -- CTF counters for the `sv igstats` window, for
-// tools/igbench.py (CTF-PLAN.md step 1, the CTF benchmark).
+// tools/igbench.py (IG-50, the CTF benchmark).
 //
 // It counts and never acts, like ig_stats.c: CTF rules only, and only while a
 // window is open (`sv igstats reset` opens it here too).
@@ -23,17 +23,25 @@ of the License, or (at your option) any later version.
 // IG_CTF_NEAR while it carried), chaseframes (an enemy within IG_CTF_NEAR while
 // it carried), nearframes (frames it was within IG_CTF_NEAR of its own team's
 // carrier: helping).
+// B1 (2026-11-29): standoffframes (carry frames with its own flag away from its base too); per carrier
+// killed, where (lostown: within IG_CTF_BASE of its own stand, lostenemy: of the enemy's, lostmid: between),
+// whether in a standoff (loststand), and its health + armour IG_CTF_HPAGO frames before (losthp, summed).
 
 #include "g_local.h"
 #include "ig/ig.h"
 
 #define IG_CTF_GUARD    800     // units from the base flag that count as guarding it
 #define IG_CTF_NEAR     512     // units that count as "with the carrier"
+#define IG_CTF_BASE     600     // units from a stand that count as at that base, for where carriers die
+#define IG_CTF_HPAGO    20      // frames before a carrier's death its health and armour are read
+#define IG_CTF_RING     32
 
 typedef struct {
     int     carryframes, helpframes, chaseframes, nearframes;
     float   carrydist;
     int     takes, caps, returns, lost;
+    int     standoffframes, lostown, lostmid, lostenemy, loststand, losthp;
+    int     hp[IG_CTF_RING];    // health + armour, frame by frame
     // the carry under way
     int     carry0;
     float   carryd;
@@ -45,6 +53,8 @@ static struct {
     int         since;
     int         home[3], unguarded[3], carried[3], dropped[3];
     int         caps[3];
+    bool        athome[3], havebase[3];     // this frame: each team's flag at its stand; where the stands are
+    vec3_t      base[3];
     igc_cl_t    cl[MAX_CLIENTS];
 } igc;
 
@@ -100,7 +110,19 @@ void IG_CtfEvent(const char *kind, edict_t *player, int flagteam)
     } else if (!strcmp(kind, "return")) {
         c->returns++;
     } else if (!strcmp(kind, "lost")) {
+        int own = team == CTF_TEAM1 ? CTF_TEAM1 : CTF_TEAM2, enemy = own == CTF_TEAM1 ? CTF_TEAM2 : CTF_TEAM1;
+        vec3_t d;
+
         c->lost++;
+        if (igc.havebase[own] && (VectorSubtract(player->s.origin, igc.base[own], d), VectorLength(d)) < IG_CTF_BASE)
+            c->lostown++;
+        else if (igc.havebase[enemy] && (VectorSubtract(player->s.origin, igc.base[enemy], d), VectorLength(d)) < IG_CTF_BASE)
+            c->lostenemy++;
+        else
+            c->lostmid++;
+        if (!igc.athome[own])
+            c->loststand++;
+        c->losthp += c->hp[(level.framenum - IG_CTF_HPAGO) % IG_CTF_RING];
     }
 }
 
@@ -133,6 +155,11 @@ void IG_CtfStatsFrame(void)
             if (IG_Alive(p) && item && p->client->pers.inventory[item])
                 carried = true;
         }
+        if (base) {
+            VectorCopy(base->s.origin, igc.base[team]);
+            igc.havebase[team] = true;
+        }
+        igc.athome[team] = !carried && !dropped && base && !(base->svflags & SVF_NOCLIENT);
         if (carried)
             igc.carried[team]++;
         else if (dropped)
@@ -159,11 +186,13 @@ void IG_CtfStatsFrame(void)
     for (i = 0; i < game.maxclients && i < MAX_CLIENTS; i++) {
         edict_t *p = g_edicts + 1 + i;
         igc_cl_t *c = &igc.cl[i];
-        int enemyflag;
+        int enemyflag, ai;
         vec3_t d;
 
         if (!IG_Alive(p))
             continue;
+        ai = ArmorIndex(p);
+        c->hp[level.framenum % IG_CTF_RING] = p->health + (ai ? p->client->pers.inventory[ai] : 0);
         enemyflag = IG_FlagItem(p->client->resp.ctf_team == CTF_TEAM1 ? CTF_TEAM2 : CTF_TEAM1);
         if (!enemyflag || !p->client->pers.inventory[enemyflag])
             continue;
@@ -180,6 +209,8 @@ void IG_CtfStatsFrame(void)
         }
         VectorCopy(p->s.origin, c->last);
         c->carryframes++;
+        if (!igc.athome[p->client->resp.ctf_team == CTF_TEAM1 ? CTF_TEAM1 : CTF_TEAM2])
+            c->standoffframes++;
         {
             bool help = false, chase = false;	// any teammate / enemy near this frame
 
@@ -220,8 +251,10 @@ void IG_CtfStatsReport(void)
         if (!ent->inuse || !ent->client)
             continue;
         gi.dprintf("igctf client %d team %d takes %d caps %d returns %d lost %d carryframes %d carrydist %d "
-                   "helpframes %d chaseframes %d nearframes %d name %s\n",
+                   "helpframes %d chaseframes %d nearframes %d standoffframes %d lostown %d lostmid %d lostenemy %d "
+                   "loststand %d losthp %d name %s\n",
                    i, ent->client->resp.ctf_team, c->takes, c->caps, c->returns, c->lost, c->carryframes,
-                   (int)c->carrydist, c->helpframes, c->chaseframes, c->nearframes, ent->client->pers.netname);
+                   (int)c->carrydist, c->helpframes, c->chaseframes, c->nearframes, c->standoffframes, c->lostown,
+                   c->lostmid, c->lostenemy, c->loststand, c->losthp, ent->client->pers.netname);
     }
 }

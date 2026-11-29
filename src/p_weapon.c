@@ -21,6 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "tourney/osp_hooks.h"
 #include "m_player.h"
 #include "arena/arena.h"
+#include "ig/ig.h" // IG:
 
 static bool is_quad;
 // RAFAEL
@@ -105,6 +106,7 @@ void PlayerNoise(edict_t *who, vec3_t where, int type)
     edict_t     *noise;
 
     if (type == PNOISE_WEAPON) {
+        IG_FightShot(who); // IG: shots by weapon in the igstats window (B1)
         if (who->client->silencer_shots) {
             who->client->silencer_shots--;
             return;

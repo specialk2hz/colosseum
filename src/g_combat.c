@@ -986,6 +986,7 @@ void T_Damage(edict_t *targ, edict_t *inflictor, edict_t *attacker, const vec3_t
         // damage lands.  CTFMatchSetup() is false in every other ruleset.
         if (!CTFMatchSetup())
             targ->health = targ->health - take;
+        IG_FightDamage(targ, attacker, take); // IG: fights started, in the igstats window (B1)
 
 //PGM - spheres need to know who to shoot at
         // (only their own, alive: G_OwnedSphere -- a reused slot's `pain` is

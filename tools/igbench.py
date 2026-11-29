@@ -226,6 +226,19 @@ def parse(text, spec, names):
     if 'ctf' in res:
         res['ctfev'] = ev
         res['capcarry'] = capcarry
+    # fights, weapons, arming up, items (src/ig/ig_fightstats.c; B1)
+    for l in lines[start:]:
+        m = re.match(r'^igfight client (\d+) (.*) name (.*)$', l)
+        if m:
+            res.setdefault('fight', {})[int(m.group(1))] = kv(m.group(2))
+        m = re.match(r'^igfight weapon (\d+) (\S+) shots (\d+) kills (\d+) fights (\d+)$', l)
+        if m:
+            w = res.setdefault('weap', {}).setdefault(m.group(2), [0, 0, 0])
+            for k in range(3):
+                w[k] += int(m.group(3 + k))
+        m = re.match(r'^igfight item (\S+) team0 (\d+) team1 (\d+) team2 (\d+)$', l)
+        if m:
+            res.setdefault('items', {})[m.group(1)] = int(m.group(2)) + int(m.group(3)) + int(m.group(4))
     for l in lines[start:]:
         m = botduel.RE_ENDED.match(l)
         if m:
@@ -345,7 +358,53 @@ def _ctf(fn):
     return lambda r, fr: fn(r, fr) if 'ctf' in r else None
 
 
+def _fsum(r, k):
+    return sum(c.get(k, 0) for c in r.get('fight', {}).values())
+
+
+def _fight(fn):
+    return lambda r, fr: fn(r, fr) if r.get('fight') else None
+
+
+STRONG = ('weapon_rocketlauncher', 'weapon_railgun', 'weapon_chaingun', 'weapon_hyperblaster', 'weapon_bfg', 'weapon_supershotgun')
+
+
+def _wshare(r, names, col):
+    w = r.get('weap', {})
+    tot = sum(v[col] for v in w.values())
+    return 100.0 * sum(w.get(n, [0, 0, 0])[col] for n in names) / tot if tot else None
+
+
+def _per10(r, fr, item):
+    return r.get('items', {}).get(item, 0) / (fr * FRAME_S / 600)
+
+
 MATCH_METRICS = [
+    # fights and arming up (ig_fightstats.c; B1); full-weapons modes only (left out where every share is empty)
+    ('armedtime', 'time from spawn to armed s', _fight(lambda r, fr: _fsum(r, 'armedframes') * FRAME_S / _fsum(r, 'armed') if _fsum(r, 'armed') else None)),
+    ('heavytime', 'time from spawn to a heavy weapon s', _fight(lambda r, fr: _fsum(r, 'heavyframes') * FRAME_S / _fsum(r, 'heavy') if _fsum(r, 'heavy') else None)),
+    ('armedlives', 'lives that got armed %', _fight(lambda r, fr: 100.0 * _fsum(r, 'armed') / _fsum(r, 'spawns') if _fsum(r, 'spawns') else None)),
+    ('deathsunarmed', 'deaths before armed %', _fight(lambda r, fr: 100.0 * _fsum(r, 'deathsunarmed') / _fsum(r, 'deaths') if _fsum(r, 'deaths') else None)),
+    ('fightsunarmed', 'fights started unarmed %', _fight(lambda r, fr: 100.0 * _fsum(r, 'fightsunarmed') / _fsum(r, 'fights') if _fsum(r, 'fights') else None)),
+    ('fightblaster', 'fights started with the blaster %', _fight(lambda r, fr: _wshare(r, ('weapon_blaster',), 2))),
+    ('blastershots', 'blaster shots/bot/min', _fight(lambda r, fr: r.get('weap', {}).get('weapon_blaster', [0, 0, 0])[0] / max(1, len(r['clients'])) / (fr * FRAME_S / 60))),
+    ('killstrong', 'kills with strong weapons %', _fight(lambda r, fr: _wshare(r, STRONG, 1))),
+    ('killssg', 'kills with the super shotgun %', _fight(lambda r, fr: _wshare(r, ('weapon_supershotgun',), 1))),
+    ('killrl', 'kills with the rocket launcher %', _fight(lambda r, fr: _wshare(r, ('weapon_rocketlauncher',), 1))),
+    ('killrg', 'kills with the railgun %', _fight(lambda r, fr: _wshare(r, ('weapon_railgun',), 1))),
+    ('killcg', 'kills with the chaingun or hyperblaster %', _fight(lambda r, fr: _wshare(r, ('weapon_chaingun', 'weapon_hyperblaster'), 1))),
+    ('killweak', 'kills with the blaster, shotgun or machinegun %', _fight(lambda r, fr: _wshare(r, ('weapon_blaster', 'weapon_shotgun', 'weapon_machinegun'), 1))),
+    ('itemra', 'red armour pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_armor_body'))),
+    ('itemquad', 'quad pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_quad'))),
+    ('itemmega', 'megahealth pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_health_mega'))),
+    ('itemrl', 'rocket launcher pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'weapon_rocketlauncher'))),
+    ('itemrg', 'railgun pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'weapon_railgun'))),
+    # CTF carriers (ig_ctfstats.c; B1)
+    ('standoff', 'CTF carry in a standoff %', _ctf(lambda r, fr: 100.0 * _ctfsum(r, 'standoffframes') / _ctfsum(r, 'carryframes') if _ctfsum(r, 'carryframes') else None)),
+    ('lostmid', 'CTF carriers killed between bases %', _ctf(lambda r, fr: 100.0 * _ctfsum(r, 'lostmid') / _ctfsum(r, 'lost') if _ctfsum(r, 'lost') else None)),
+    ('lostown', 'CTF carriers killed at their own base %', _ctf(lambda r, fr: 100.0 * _ctfsum(r, 'lostown') / _ctfsum(r, 'lost') if _ctfsum(r, 'lost') else None)),
+    ('loststand', 'CTF carriers killed in a standoff %', _ctf(lambda r, fr: 100.0 * _ctfsum(r, 'loststand') / _ctfsum(r, 'lost') if _ctfsum(r, 'lost') else None)),
+    ('losthp', 'CTF carrier health+armour 2 s before death', _ctf(lambda r, fr: _ctfsum(r, 'losthp') / _ctfsum(r, 'lost') if _ctfsum(r, 'lost') else None)),
     # CTF (ig_ctfstats.c); None outside CTF, and such rows are left out of the report
     ('caps', 'CTF captures/10 min', _ctf(lambda r, fr: (r['ctf']['caps1'] + r['ctf']['caps2']) / (fr * FRAME_S / 600))),
     ('takes', 'CTF flag pickups/10 min', _ctf(lambda r, fr: (r['ctfev'].get('take', 0) + r['ctfev'].get('repickup', 0)) / (fr * FRAME_S / 600))),

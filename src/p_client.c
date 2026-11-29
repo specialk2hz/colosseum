@@ -219,6 +219,8 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
     char        *message2;
     int         ff;
 
+    IG_FightKill(self, attacker); // IG: kills by weapon in the igstats window (B1)
+
     // RA_Obituary() is RA2's whole obituary minus the text -- the round
     // statistics, the announcer and every point that changes hands.  So the
     // three `resp.score` sites below are somebody else's under arena and are

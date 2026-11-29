@@ -19,11 +19,19 @@ int IG_StartBlaster(void);
 bool IG_ServerCommand(const char *cmd);
 void IG_StatsFrame(void);
 void IG_StatsFall(edict_t *ent, int damage);
-// ig_ctfstats.c: CTF counters in the igstats window (CTF-PLAN.md, the benchmark)
+// ig_ctfstats.c: CTF counters in the igstats window (IG-50, the CTF benchmark)
 void IG_CtfStatsReset(void);
 void IG_CtfStatsFrame(void);
 void IG_CtfStatsReport(void);
 void IG_CtfEvent(const char *kind, edict_t *player, int flagteam);
+// ig_fightstats.c: fight counters in the igstats window (the CTF behaviour plan's B1)
+void IG_FightStatsReset(void);
+void IG_FightStatsFrame(void);
+void IG_FightStatsReport(void);
+void IG_FightShot(edict_t *ent);
+void IG_FightDamage(edict_t *targ, edict_t *attacker, int take);
+void IG_FightKill(edict_t *self, edict_t *attacker);
+void IG_FightItem(edict_t *other, const edict_t *ent);
 void IG_CapTimeTake(edict_t *player, bool frombase);
 void IG_CapTimeCapture(edict_t *player, const char *flagname);
 bool IG_CapTimesCommand(edict_t *ent, const char *cmd);

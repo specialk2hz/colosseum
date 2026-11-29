@@ -1383,6 +1383,29 @@ navigation files; nothing per map. Measured on q2ctf1 (the CTF benchmark map), 1
   carrier speed 250 -> 294 u/s, all bots 247 -> 281 u/s, time over 400 u/s 0.8 -> 14.5% (all sig.); fall damage
   1.0 -> 2.5 hp/min, hurting falls 0.21 -> 0.44/min (sig., small); captures 5.2 -> 5.5/10 min, pickups captured
   17.0 -> 17.7%, frags and deaths level (n.s.). Faster carriers alone do not capture more: they die as often.
+- **B1, the behaviour baseline** (2026-11-29, the CTF plan's first behaviour step): src/ig/ig_fightstats.c, any mode,
+  only in the igstats window, one-line `// IG:` hooks at PlayerNoise's weapon noise (shots), T_Damage (a fight starts
+  at the first damage either way after 3 s of none), ClientObituary (kills, by the killer's held weapon) and
+  Touch_Item (pickups by team; health boxes told apart by their classname). `igfight client` lines: spawns, lives
+  armed and the frames to it, the same for a heavy weapon, deaths, deaths before armed, fights, fights started unarmed;
+  `igfight weapon` lines: shots, kills, fights started per weapon; `igfight item` lines. Armed (Billy): the rocket
+  launcher (5 rockets), railgun (5 slugs), chaingun (50 bullets), hyperblaster or BFG (50 cells), super shotgun (10
+  shells); heavy = the same without the super shotgun. ig_ctfstats.c adds per carrier the standoff frames, where
+  carriers die (own base, between, enemy base: 600 units of a stand), whether in a standoff, and health + armour
+  2 s before death. The report's new rows: time to armed / heavy, lives armed %, deaths before armed %, fights started
+  unarmed / with the blaster %, blaster shots, kills by weapon, pickups of red armour, quad, mega, rocket launcher,
+  railgun; the CTF carrier rows. Baseline (q2ctf1 6 x 10 min, 10 bots, the CTF test settings;
+  work/ctfbench/b1-q2ctf1): armed 19.9 s after a spawn (heavy 54.3), 71% of lives armed, 30% of deaths before armed,
+  33% of fights started unarmed (10% with the blaster), blaster 4.4 shots/bot/min; kills: super shotgun 52%, rocket
+  launcher 12%, chaingun/hyperblaster 11%, weak guns 16%, railgun 0 (railgun picked up 0.17/10 min); red armour
+  4.8/10 min, quad 3.0; carriers: 84% of carrying in a standoff, 78% killed in one, killed between bases 52% / at their
+  own base 46%, health + armour 60 two seconds before death; captures 4.0/10 min, flag home 21%, unguarded 51% of that.
+  The 14 rotation maps x 2 (work/ctfbench/b1-maps): armed 10.4 s (heavy 15.3), 76% of lives armed, 24% of deaths
+  before armed, 33% of fights started unarmed (18% with the blaster), blaster 8.2 shots/bot/min; kills: rocket
+  launcher 24%, super shotgun 23%, railgun 22%, chaingun/hyperblaster 16%, weak guns 9%; red armour 7.1/10 min, quad
+  4.9; carriers 75% in a standoff, 78% killed in one, health + armour 63 two seconds before death; captures 7.1/10 min.
+  (Megahealth read 0 in both baselines: every health box is the one item "Health"; counted by the box's classname since:
+  q2ctf1 then shows 16 megas in 10 min.)
 - **CTF analysis notes** (moved here from the retired CTF-PLAN.md, 2026-11-29; the plan itself is the CTF Bot Ideas
   doc, claude.ai/artifact/GAyEwH6xfnwveZpchdRd1N):
   - Recordings: work/ctfbench/rec-q2ctf1 (12 x 10 min, all bots) and `trouble.py <map> <log|dir>` (every trouble
