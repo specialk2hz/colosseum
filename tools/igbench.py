@@ -397,6 +397,8 @@ MATCH_METRICS = [
     ('itemra', 'red armour pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_armor_body'))),
     ('itemquad', 'quad pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_quad'))),
     ('itemmega', 'megahealth pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_health_mega'))),
+    ('itemya', 'yellow armour pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_armor_combat'))),
+    ('itemps', 'power shield pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'item_power_shield'))),
     ('itemrl', 'rocket launcher pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'weapon_rocketlauncher'))),
     ('itemrg', 'railgun pickups/10 min', _fight(lambda r, fr: _per10(r, fr, 'weapon_railgun'))),
     # CTF carriers (ig_ctfstats.c; B1)

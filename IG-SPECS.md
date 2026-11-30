@@ -1281,6 +1281,15 @@ behaviour), so the roster as a whole hooks somewhat more.
   0 -> 14%, super shotgun kills 51 -> 40%, flag at home 39 -> 61%, carriers killed 8.0 -> 5.5/10 min (sig.); frags,
   captures (6.0 -> 5.0), speed level. Without the plat fix frags fell 0.66 -> 0.54/min. Open: a bot that reaches the
   floor beside a raised lift can still stand there and step back on (the navigation's areas under a lift).
+- **Top-ups** (2026-11-30, Billy: bots walked past the flag room's power shield and yellow armour when not on full
+  armour; `ig_armtopup` 1, replacing the railgun-only detour): an armed, fit bot takes a railgun it lacks within
+  `ig_armraildist` 1200 units, else within `ig_armtopdist` 600 the power shield it lacks, body armour under 150,
+  combat under 100, jacket under 50, a megahealth under 100 health; one item a detour, every `ig_armtopwait` 4 s.
+  All of them from 1200 units had teams turtling (q2ctf1: captures 5.0 -> 3.2/10 min, railgun pickups halved, power
+  shield 1 -> 10.5). As built, against the railgun detour alone (work/ctfbench/b2u-q2ctf1): railgun kills 14 -> 21%,
+  power shield 1.0 -> 3.2/10 min, pickups captured 48 -> 62%, flag at home 61 -> 77%, carriers killed 5.5 -> 3.2/10 min
+  (sig.); captures 5.0 -> 4.8, red and yellow armour, megahealth level; frags 0.63 -> 0.57/min (sig., small). The
+  report gains yellow armour and power shield rows.
 
 ## IG-52: `ig_captimes` -- capture times and the fastest-capture table (trial, 2026-11-29)
 
