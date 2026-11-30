@@ -1281,6 +1281,22 @@ behaviour), so the roster as a whole hooks somewhat more.
   0 -> 14%, super shotgun kills 51 -> 40%, flag at home 39 -> 61%, carriers killed 8.0 -> 5.5/10 min (sig.); frags,
   captures (6.0 -> 5.0), speed level. Without the plat fix frags fell 0.66 -> 0.54/min. Open: a bot that reaches the
   floor beside a raised lift can still stand there and step back on (the navigation's areas under a lift).
+- **Weapon tiers, power first, no flip-flopping, own-half top-ups** (2026-11-30, Billy on 27913): two bots with
+  shotguns circled each other without firing (hold-fire is now the blaster's only); everyone fought with the
+  shotgun (the bots' own weapon files weight the shotguns 30-250 against the rocket launcher's 100). Armed = a power
+  weapon: rocket launcher, railgun, chaingun, hyperblaster (and the BFG); the super shotgun is lower tier, so a fresh
+  bot takes its base's rocket launcher (weapons stay in CTF). A bot with a power weapon and its ammo fights with the
+  best of those (IG_WeapPower), except the super shotgun inside `ig_weapssgclose` 200 units; it keeps the weapon in
+  hand unless the new pick weighs `ig_weapmargin` 25% more and it has held it `ig_weaphold` 1.5 s (libvar
+  `ig_weapkeep`, pushed with `ig_botarm`; botlib IG_BotWeaponWeight). A bot with only the super shotgun fights back
+  inside `ig_armssgfight` 250 units. Top-ups take only items on the bot's own half (`ig_armownhalf`: nearer its own
+  flag): q2ctf1's railgun rooms lie under each base, close to the middle through the walls but reached only through
+  that base's flag room, and attackers went down the enemy's lift and back up, attack after attack. q2ctf1 6 x 10 min,
+  all of B2 against B1 (work/ctfbench/b2s-q2ctf1): armed 19.9 -> 11.7 s, deaths before armed 30 -> 18%, kills: super
+  shotgun 52 -> 19%, rocket launcher 12 -> 23%, railgun 0 -> 7%, chaingun/hyperblaster 11 -> 18%, weak guns 16 -> 3%,
+  flag at home 21 -> 53%, carriers killed 15.5 -> 8.3/10 min (all sig.); frags and captures (4.0 -> 3.5) level.
+  Steps on the way: the tiers alone took captures 4.8 -> 3.3 (bots with only a super shotgun ran); own-half top-ups
+  took them back 3.3 -> 5.0 and frags 0.50 -> 0.67 (sig.).
 - **Top-ups** (2026-11-30, Billy: bots walked past the flag room's power shield and yellow armour when not on full
   armour; `ig_armtopup` 1, replacing the railgun-only detour): an armed, fit bot takes a railgun it lacks within
   `ig_armraildist` 1200 units, else within `ig_armtopdist` 600 the power shield it lacks, body armour under 150,
