@@ -1297,6 +1297,13 @@ behaviour), so the roster as a whole hooks somewhat more.
   flag at home 21 -> 53%, carriers killed 15.5 -> 8.3/10 min (all sig.); frags and captures (4.0 -> 3.5) level.
   Steps on the way: the tiers alone took captures 4.8 -> 3.3 (bots with only a super shotgun ran); own-half top-ups
   took them back 3.3 -> 5.0 and frags 0.50 -> 0.67 (sig.).
+- **Ammo top-ups, one railgun try a life** (2026-11-30, Billy on 27913: bots low on rockets walked past the flag room's;
+  bots went down to the railgun room, came back without it, went down again): top-ups add ammo for a power weapon the
+  bot is low on (rockets < 15, slugs < 10, cells < 75, bullets < 100); the railgun detour is rolled once a life
+  (`ig_armrailchance` 1) and a trip back without it is not tried again that life. 27913's recording: 19 railgun trips,
+  3 reached it -- bots reach the rail room floor and climb back up partway across it (open: the room's layout or a plat
+  on the way; Billy to record the route). q2ctf1 6 x 10 min against the pool-exit build (work/ctfbench/w4-q2ctf1):
+  frags 0.56 -> 0.64/min (sig.), captures level (4.7); railgun pickups 11.2 -> 4.3/10 min, railgun kills 10 -> 3% (sig.).
 - **Top-ups** (2026-11-30, Billy: bots walked past the flag room's power shield and yellow armour when not on full
   armour; `ig_armtopup` 1, replacing the railgun-only detour): an armed, fit bot takes a railgun it lacks within
   `ig_armraildist` 1200 units, else within `ig_armtopdist` 600 the power shield it lacks, body armour under 150,
