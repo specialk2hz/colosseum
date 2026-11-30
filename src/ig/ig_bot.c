@@ -75,6 +75,7 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_ladder", gi.cvar("ig_botladder", "0", 0)->value ? "1" : "0");   // Q2 ladders: face them, 45 deg (every mode)
     lib->funcs.BotLibVarSet("ig_arm", gi.cvar("ig_botarm", "0", 0)->value ? "1" : "0");   // B2: arm up, fight only when armed (full-weapons modes)
     lib->funcs.BotLibVarSet("ig_armdrill", gi.cvar("ig_armdrill", "0", 0)->value ? "1" : "0");   // the re-arm drill: back to the flag once armed (ig_armdrill.c)
+    lib->funcs.BotLibVarSet("ig_chasebrain", gi.cvar("ig_chasebrain", "0", 0)->value ? "1" : "0");   // the brain's status for chase cameras (ig_hud.c)
     lib->funcs.BotLibVarSet("ig_weaponstay", gi.cvar("ig_botarm", "0", 0)->value && ((int)dmflags->value & DF_WEAPONS_STAY) ? "1" : "0");   // B2: a held weapon is no item to fetch when weapons stay
     lib->funcs.BotLibVarSet("ig_weapkeep", gi.cvar("ig_botarm", "0", 0)->value ? "1" : "0");   // B2: no weapon flip-flopping, with ig_botarm
     // Falling damage for the planner's price (fall damage 2026-11-29): on when the

@@ -25,6 +25,40 @@ bool IG_ChaseSpeedOn(void)
     return on->integer != 0;
 }
 
+// `ig_chasebrain 1` (Billy, 2026-11-30): under the speed, what a chased Quake III bot's brain is doing -- its
+// task, route step, planner move and weapon -- the line the brain sends as the bot's own client command
+// `ig_status "<line>"` when it changes (game_q3/ai_ig_status.c; pushed to the brain as the libvar of the same
+// name). Humans' `ig_status` is ignored. 0 (default): nothing sent, nothing drawn.
+static char ig_status[MAX_CLIENTS][128];
+
+static bool IG_ChaseBrainOn(void)
+{
+    static cvar_t *on;
+
+    if (!on)
+        on = gi.cvar("ig_chasebrain", "0", 0);
+    return on->integer != 0;
+}
+
+bool IG_BrainStatusCommand(edict_t *ent, const char *cmd)
+{
+    int i = ent - g_edicts - 1, j, k;
+    const char *a;
+
+    if (Q_stricmp(cmd, "ig_status"))
+        return false;
+    if (i < 0 || i >= MAX_CLIENTS || !(ent->flags & (FL_BOTCLIENT | FL_BOT)))
+        return true;
+    a = gi.args();
+    for (j = k = 0; a[j] && k < (int) sizeof(ig_status[i]) - 1; j++)
+        if (a[j] != '"' && a[j] != '\\')     // nothing that would end the layout's string
+            ig_status[i][k++] = a[j];
+    ig_status[i][k] = 0;
+    if (gi.cvar("ig_chasebrain", "0", 0)->integer >= 2)    // 2: logged as well
+        gi.dprintf("igbrain %d %s\n", i, ig_status[i]);
+    return true;
+}
+
 // Append the speed line to the chase layout `s`, placed under the chase text:
 // OSP's plate sits at xv 44 yb -59, the others' at xv 0 yb -68.
 void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
@@ -40,4 +74,11 @@ void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
         return;
     Q_snprintf(s + len, size - len, osp ? " xv 44 yb -51 string2 \"%d ups\"" : " xv 0 yb -60 string2 \"%d ups\"",
                (int)(speed + 0.5f));
+    if (IG_ChaseBrainOn() && targ->client && targ - g_edicts - 1 >= 0 && targ - g_edicts - 1 < MAX_CLIENTS &&
+        ig_status[targ - g_edicts - 1][0] && (targ->flags & (FL_BOTCLIENT | FL_BOT))) {
+        len = strlen(s);
+        if (len < size)
+            Q_snprintf(s + len, size - len, osp ? " xv 44 yb -43 string \"%s\"" : " xv 0 yb -52 string \"%s\"",
+                       ig_status[targ - g_edicts - 1]);
+    }
 }

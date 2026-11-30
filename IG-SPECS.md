@@ -98,6 +98,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 52 | `ig_captimes` | CTF capture times in the capture message, and each map's fastest captures (ten players, the best bot), saved at once, shown with `captimes`, in the observer menu and at the level's end | ctf (trial) | trial (27914 only) | the table survives a restart (scratch server, 2026-11-29) |
 | 53 | `ig_botarm` (brain libvar `ig_arm`) | B2: bots arm up before any task (a strong weapon with ammo, health + armour 80) and fight only when armed: unarmed bots retreat and never chase, weak guns hold fire beyond 160 units, the super shotgun closes in to 70 | ctf (trial) | trial (27913) | q2ctf1 6 x 10 min: armed 19.9 -> 9.8 s after a spawn, deaths before armed 30 -> 15%, weak-gun kills 16 -> 2%, pickups captured 21 -> 42%, carriers killed 15.5 -> 8.0/10 min (all sig.); the 14 maps the same way; railgun as a second gun: railgun kills 0 -> 14% on q2ctf1 |
 | 54 | brain libvars `ig_shaftdrop`, `ig_shafthook` (with `ig_botnav`) | lift shafts: the drop down at its real price, a hook route back up when the plat is down, the ride when not; a plat's edge jumped onto | movement | trial (with ig_botnav, CTF on 27913) | q2ctf1: base-to-railgun route 38 -> ~7 s; stuck kills at the shafts 10 -> 2 / 12 matches; instagib 25 maps level |
+| 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1245,6 +1246,18 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
+
+Billy: when watching a bot in observer mode, show what its brain is doing, as the chase line shows its name. With
+`ig_chasebrain 1` a spectator chasing a Quake III bot sees, under the speed (IG-41), one line:
+`task | route step | planner move | armed weapon` -- the task from the arm-up (re-arm, top-up, railgun trip), else
+the AI node (fight, chase, retreat, nearby item) or the long-term goal (get flag, defend, rush base, ...); the travel
+type of the last route step (walk, lift, hook, drop, ...; botlib IG_LastTravel); the planner's move this think or
+`stock` (IG_PlanStatus). The brain builds it every think (game_q3/ai_ig_status.c, from BotAI) and sends it as the
+bot's own client command `ig_status "<line>"` when it changes, at most every 0.2 s and every 5 s regardless; the game
+keeps the last per bot (src/ig/ig_hud.c), ignores it from people, strips quotes. No change to the game/brain
+interface. `ig_chasebrain 2` also logs each line (`igbrain`). q2ctf1, 10 bots: ~2.5 lines a bot a second.
 
 ## IG-54: lift shafts -- the drop down, the hook back up (with `ig_botnav`, 2026-11-30)
 
