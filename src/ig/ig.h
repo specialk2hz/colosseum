@@ -28,6 +28,7 @@ void IG_CtfEvent(const char *kind, edict_t *player, int flagteam);
 void IG_FightStatsReset(void);
 void IG_FightStatsFrame(void);
 void IG_FightStatsReport(void);
+void IG_ArmDrillFrame(void);     // ig_armdrill.c: the re-arm drill
 void IG_FightShot(edict_t *ent);
 void IG_FightDamage(edict_t *targ, edict_t *attacker, int take);
 void IG_FightKill(edict_t *self, edict_t *attacker);

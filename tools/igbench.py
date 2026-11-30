@@ -73,7 +73,7 @@ class Paths:
                 sys.exit('igbench: missing %s' % p)
 
 
-def make_tree(paths, d, m, aasdir=None):
+def make_tree(paths, d, m, aasdir=None, gladaas=None):
     """A worker's game tree: the install linked, the library under test copied in."""
     shutil.rmtree(d, ignore_errors=True)
     g = os.path.join(d, 'colosseum')
@@ -86,6 +86,10 @@ def make_tree(paths, d, m, aasdir=None):
         os.symlink(os.path.join(paths.gamedir, f), os.path.join(g, f))
     shutil.copy(paths.lib, os.path.join(g, os.path.basename(paths.lib)))
     shutil.copy(paths.q3lib, os.path.join(g, 'q3bot.so'))
+    # Gladiator (--botlib gladiator): its library beside the game's; its meshes are the install's maps/*.aas
+    glad = os.path.join(os.path.dirname(paths.lib), 'gladiator.so')
+    if os.path.exists(glad):
+        shutil.copy(glad, os.path.join(g, 'gladiator.so'))
     q3 = os.path.join(paths.gamedir, 'q3bot')
     for f in ('botfiles', 'bots.cfg'):
         os.symlink(os.path.join(q3, f), os.path.join(g, 'q3bot', f))
@@ -99,6 +103,24 @@ def make_tree(paths, d, m, aasdir=None):
         extra = os.path.join(os.path.dirname(aas), m + ext)
         if os.path.exists(extra):
             shutil.copy(extra, os.path.join(g, 'q3bot', 'maps', m + ext))
+    # a Gladiator mesh from elsewhere (--gladaas: Billy's old ctf-gladiator/maps): maps/ made a folder of
+    # links to the install's, with the mesh copied in, so nothing is written to the install
+    if gladaas:
+        mesh = os.path.join(gladaas, m + '.aas')
+        if not os.path.exists(mesh):
+            raise RuntimeError('no Gladiator navigation file for %s (%s)' % (m, mesh))
+        md = os.path.join(g, 'maps')
+        src = os.path.join(paths.gamedir, 'maps')
+        if os.path.islink(md):
+            os.remove(md)
+        os.makedirs(md, exist_ok=True)
+        if os.path.isdir(src):
+            for f in os.listdir(src):
+                os.symlink(os.path.join(src, f), os.path.join(md, f))
+        dst = os.path.join(md, m + '.aas')
+        if os.path.lexists(dst):
+            os.remove(dst)
+        shutil.copy(mesh, dst)
     open(os.path.join(g, 'secrets.cfg'), 'w').close()
 
 
@@ -106,14 +128,16 @@ def bench_cfg(args):
     lines = ['exec "%s"' % os.path.basename(args.cfg) if os.path.isfile(args.cfg) else 'exec "%s"' % args.cfg]
     lines += ['set %s "%s"' % (k, v) for k, v in args.set]
     # The harness owns the bot count, the limits and the botlib.
-    lines += ['set botlibs q3', 'set botfill 0', 'set bots_autoload 0', 'set bots_minplayers 0', 'set minimumplayers 0',
+    lines += ['set botlibs %s' % args.botlib, 'set botfill 0', 'set bots_autoload 0', 'set bots_minplayers 0', 'set minimumplayers 0',
               'set timelimit 0', 'set fraglimit 0', 'set capturelimit 0', 'set flood_msgs 0', 'set statsfile 0',
               'set public 0']
     return '\n'.join(lines) + '\n'
 
 
-def lineup(paths, spec):
-    names = botduel.roster(os.path.join(paths.gamedir, 'q3bot', 'bots.cfg'))
+def lineup(paths, spec, botlib='q3'):
+    # Gladiator's roster is the gamedir's botcfg/bots.cfg (the stock bots, Billy's old CTF Gladiator's)
+    names = botduel.roster(os.path.join(paths.gamedir, 'botcfg', 'bots.cfg') if botlib == 'gladiator'
+                           else os.path.join(paths.gamedir, 'q3bot', 'bots.cfg'))
     rng = random.Random('%s/%d' % (spec['map'], spec['seed']))
     return rng.sample(names, spec['bots'])
 
@@ -124,7 +148,7 @@ def match_id(spec):
 
 def play(paths, so, wdir, spec, args):
     m, seed = spec['map'], spec['seed']
-    make_tree(paths, wdir, m, args.aasdir)
+    make_tree(paths, wdir, m, args.aasdir, args.gladaas)
     if os.path.isfile(args.cfg):	# a config from outside the install (the server repo's ctf.cfg)
         dst = os.path.join(wdir, 'colosseum', os.path.basename(args.cfg))
         if os.path.lexists(dst):
@@ -132,7 +156,7 @@ def play(paths, so, wdir, spec, args):
         shutil.copy(args.cfg, dst)
     with open(os.path.join(wdir, 'colosseum', 'igbench.cfg'), 'w') as f:
         f.write(bench_cfg(args))
-    names = lineup(paths, spec)
+    names = lineup(paths, spec, args.botlib)
     script = ['wait 20']
     for n in names:
         script += ['sv addbot "%s" %d' % (n, spec['skill']), 'wait 5']
@@ -266,7 +290,7 @@ def parse(text, spec, names):
             continue
         c = dict(b)
         c.update(igs[slot])
-        if c['lib'] != 'q3':
+        if c['lib'] != spec.get('botlib', 'q3'):
             res['problems'].append('%s is driven by %s' % (c['name'], c['lib']))
         res['clients'].append(c)
     if len(res['clients']) != len(names):
@@ -297,7 +321,7 @@ def cmd_run(args, paths):
             r = json.loads(l)
             if r.get('valid'):
                 done.add(match_id(r['spec']))
-    specs = [{'map': m, 'seed': s, 'frames': args.frames, 'bots': args.bots, 'skill': args.skill, 'prerun': args.prerun}
+    specs = [{'map': m, 'seed': s, 'frames': args.frames, 'bots': args.bots, 'skill': args.skill, 'prerun': args.prerun, 'botlib': args.botlib}
              for m in args.maps.split(',') for s in seeds]
     todo = [s for s in specs if match_id(s) not in done]
     print('igbench: %d matches, %d to play, %d jobs' % (len(specs), len(todo), args.jobs))
@@ -543,6 +567,9 @@ def main():
     p.add_argument('--set', nargs=2, action='append', default=[], metavar=('CVAR', 'VALUE'),
                    help='set after the config (repeatable): the feature switch under test')
     p.add_argument('--label', default='')
+    p.add_argument('--botlib', default='q3', choices=('q3', 'gladiator'),
+                   help='the bots: our Quake III brain (default) or the stock Gladiator, for comparison')
+    p.add_argument('--gladaas', help='with --botlib gladiator: take the maps\' Gladiator .aas files from here')
     p.add_argument('--aasdir', help='take the maps\' Q3 .aas files from here (default: the install\'s q3bot/maps)')
     p.add_argument('--demo', action='store_true', help='record a server-side demo of each window')
     p.add_argument('--prerun', type=int, default=0, help='frames to play before a map change to the same map; the window comes after it (0: a fresh map)')

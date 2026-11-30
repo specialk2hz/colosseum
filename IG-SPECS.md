@@ -97,6 +97,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 51 | brain libvars `ig_planwater`, `ig_plandrop`, `ig_planfall`, `ig_planfar` (with `ig_botplan`) | CTF movement on q2ctf1: the LMCTF grapple for bots, swimming in the simulator, hooks through water and up ladder shafts, grapple-downs at drops, fall damage priced, far-target hooks, a stuck hook let go; under-water hook fans and ladders priced for the hook (Billy's timed water carry: drill median 24.9 -> 22.8 s, best 18.9, Billy 18.6); turn hooks (q2ctf1 all bots 315 -> 324 u/s) | -- | trial (27914 only) | q2ctf1 9 x 10 min vs grapple-downs off: fall damage 1.47 -> 1.26 hp/min, hooks 8.0 -> 11.0/min, carriers 344 -> 326 u/s, pickups captured 27 -> 19% (all sig.); an earlier cut without the ceiling roll: fall damage 0.64, captures level |
 | 52 | `ig_captimes` | CTF capture times in the capture message, and each map's fastest captures (ten players, the best bot), saved at once, shown with `captimes`, in the observer menu and at the level's end | ctf (trial) | trial (27914 only) | the table survives a restart (scratch server, 2026-11-29) |
 | 53 | `ig_botarm` (brain libvar `ig_arm`) | B2: bots arm up before any task (a strong weapon with ammo, health + armour 80) and fight only when armed: unarmed bots retreat and never chase, weak guns hold fire beyond 160 units, the super shotgun closes in to 70 | ctf (trial) | trial (27913) | q2ctf1 6 x 10 min: armed 19.9 -> 9.8 s after a spawn, deaths before armed 30 -> 15%, weak-gun kills 16 -> 2%, pickups captured 21 -> 42%, carriers killed 15.5 -> 8.0/10 min (all sig.); the 14 maps the same way; railgun as a second gun: railgun kills 0 -> 14% on q2ctf1 |
+| 54 | brain libvars `ig_shaftdrop`, `ig_shafthook` (with `ig_botnav`) | lift shafts: the drop down at its real price, a hook route back up when the plat is down, the ride when not; a plat's edge jumped onto | movement | trial (with ig_botnav, CTF on 27913) | q2ctf1: base-to-railgun route 38 -> ~7 s; stuck kills at the shafts 10 -> 2 / 12 matches; instagib 25 maps level |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1245,6 +1246,30 @@ behaviour), so the roster as a whole hooks somewhat more.
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
 
+## IG-54: lift shafts -- the drop down, the hook back up (with `ig_botnav`, 2026-11-30)
+
+Billy: the bots never went for q2ctf1's railguns, down a lift off each flag room, and the hook takes a player in and
+out of that room. Our bspc adds 3000 (30 s) to every drop from a plat's top into its shaft (Q2_AAS_PlatShaftDrops, as
+Gladiator priced falls that hurt), so the route from a base to its railgun went the long way round, 38 s, against a
+7 s run down the shaft. At map load (botlib be_ig_jump.c, libvars pushed with `ig_botnav`, read at map load):
+- `ig_shaftdrop`: the 30 s comes off those drops (`ig_shaftdropprice` 1 s stays: a plat on its way up). q2ctf1: 7
+  drops repriced (~5 s with the fall-damage price). Any map with func_plat.
+- `ig_shafthook`: for each drop, its way back -- a grapple route from the shaft's bottom (far side) to the floor it
+  left, hooked into the ceiling `ig_shafthookin` 12 units past the shaft's edge, priced at its pull
+  (`ig_shafthookprice` 0.3 s + distance / `ig_shafthookspeed` 700: ~0.8 s; bspc's grapple price kept bots on the plat);
+  q2ctf1: 6. Taken only when the plat is down: while it is up, or the line to the anchor is blocked, the route step is
+  the ride (IG_ShaftHookBlocked; bots aimed at a ceiling behind the raised plate and stood under it, the plate
+  bouncing off them: stuck kills 3 -> 26 a bench before this). With it (botlib be_ai_move.c): a plat resting at the
+  bottom is the floor there, not a ride (stock Q3 put a bot on the ride whatever its route chose), but a plat that has
+  started up is ridden; and a bot on the ground blocked by a plat's edge jumps onto it (a 17-unit pit at the foot of
+  the red shaft held bots till the stuck kill: 8 -> 1 in a three-match bench).
+- `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`).
+Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68
+-> 7/20); a wait spot beside the plat on its open side (never reached on q2ctf1); a planner price for landing in a
+shaft (no change). Measured with `ig_botarm` (IG-53): stuck kills at the shafts, 12 x 10 min: routes off 10, on 2;
+captures, carries and the flag at home unchanged by them. Instagib, 25 maps x 2, on against off: frags, speed, hooks,
+climbs, accuracy level, no stuck kills (16 of the maps have plats).
+
 ## IG-53: `ig_botarm` -- arm up, fight only when armed (trial, 2026-11-29; B2 of the CTF behaviour plan)
 
 - **Requirement (Billy, 2026-11-29):** no more blaster spam; bots get strong weapons after spawning and avoid fights
@@ -1313,6 +1338,35 @@ behaviour), so the roster as a whole hooks somewhat more.
   power shield 1.0 -> 3.2/10 min, pickups captured 48 -> 62%, flag at home 61 -> 77%, carriers killed 5.5 -> 3.2/10 min
   (sig.); captures 5.0 -> 4.8, red and yellow armour, megahealth level; frags 0.63 -> 0.57/min (sig., small). The
   report gains yellow armour and power shield rows.
+
+- **Re-arm at the base, items that stick** (2026-11-30, Billy: every spawn re-arms -- rocket launcher, railgun and
+  their ammo -- or when low on health, armour or ammo; more railgun; bots hooking toward a weapon, then going
+  elsewhere). At its base the bot takes the rocket launcher first (`ig_armrldist` 800; on a fresh spawn too), then
+  spare ammo for what it holds (`ig_armammodist` 800: rockets under 15, slugs under 20), then the railgun (no route-time
+  limit any more, `ig_armrailtt` 0: the route down the lift was priced 38 s, IG-54), then the other top-ups; checked
+  every 0.5 s while at the base. Fixes found with the re-arm drill (`ig_armdrill`, below): the arm-up state reset in
+  the brain's respawn (IG_ArmRespawn: the reset sat where a dead bot never runs, so a trip a bot died on, or a
+  cooldown, went on into the next life, and the railgun roll was made once a game); a finished trip empties the goal
+  stack (its item goal came back as the stock item goal: bots turned back for a railgun they held); the chosen item is
+  put back after a nearby-item detour (IG_ArmResume: re-choosing found it on the avoid list, a red bot by its rocket
+  launcher took the chaingun); an arm trip's nearby detours stay within `ig_armnbgrange` 100 (a defender's 400 took
+  bots out of the lift shaft for the health above, and back down); a placed weapon the bot holds is no item goal when
+  weapons stay (botlib IG_HeldStayWeapon, libvar `ig_weaponstay` pushed with `ig_botarm`; the item file's index is not
+  the inventory slot, so it maps class names to inv.h); defenders arm up too, from their own half (`ig_armdefend` 1;
+  skipped before -- one bot a team is a defender and never took its base's rocket launcher). q2ctf1 12 x 10 min against
+  the B2 build of 2026-11-30 morning (work/ctfbench/w6-q2ctf1, 6 matches): lives armed 81 -> 86%, deaths before armed
+  20 -> 15%, railgun pickups 4.2 -> 15.4/10 min (all sig.), rocket launcher 21 -> 28; captures 5.2 -> 4.8, carry 39 ->
+  41 s, flag at home 75 -> 69% (not sig.); stuck kills 4 in 12 matches. Defenders arming, on against off (12 each):
+  captures 3.3 -> 4.8/10 min, railgun 8.5 -> 15.4, rocket launcher 22.9 -> 27.5 (sig.), flag at home 80 -> 69% (not).
+  Gladiator, the same 12 matches (igbench `--botlib gladiator`, the q2ctf1 mesh from Billy's ctf-gladiator): captures
+  0.17/10 min, kills with blaster/shotgun/machinegun 55%, railgun pickups 0, 158 u/s.
+- **The re-arm drill** (`ig_armdrill`, tool, src/ig/ig_armdrill.c): each bot from a spawn in its base (CTF puts only a
+  first spawn there; the drill's respawn resets that, and switches to the blaster so its death drops nothing) until it
+  holds the rocket launcher with `ig_armdrillrockets` 15 rockets and the railgun with `ig_armdrillslugs` 20 slugs
+  (armed: the brain then sends it to its own flag, libvar `ig_armdrill`; top-ups limited to those items) and stands at
+  its flag, or `ig_armdrilltime` 60 s; logged (`igarmdrill`), announced, respawned after `ig_armdrillpause` 2 s. A demo
+  of the idea, not a target (Billy). With `ig_botpeace`, two bots: planner off ~half the runs finish (armed in ~22 s,
+  back at the flag in ~31 s); planner on ~a quarter -- the slow way back up the red lift is the open item.
 
 ## IG-52: `ig_captimes` -- capture times and the fastest-capture table (trial, 2026-11-29)
 

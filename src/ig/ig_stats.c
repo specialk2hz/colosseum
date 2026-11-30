@@ -268,6 +268,7 @@ void IG_StatsFrame(void)
 
     IG_CtfStatsFrame();
     IG_FightStatsFrame();
+    IG_ArmDrillFrame();
 
     if (!igs.open || level.intermission_framenum)
         return;
