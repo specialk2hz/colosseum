@@ -1263,6 +1263,10 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   bottom is the floor there, not a ride (stock Q3 put a bot on the ride whatever its route chose), but a plat that has
   started up is ridden; and a bot on the ground blocked by a plat's edge jumps onto it (a 17-unit pit at the foot of
   the red shaft held bots till the stuck kill: 8 -> 1 in a three-match bench).
+- Open side first (2026-11-30, Billy on 27913: red bots stuck down there, waiting on the lift): where the shaft is
+  wider than its plat (q2ctf1: red 784..831 beside a plat at 831..897, blue likewise), the hook route starts from the
+  bottom's spot farthest out from the plat and is taken whatever the plat does (only a blocked line sends the bot to
+  the ride). q2ctf1: 4 of the 6 routes; rail room to flag drill 82/82 red, 72/72 blue (6.3, 7.3 s).
 - `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68
 -> 7/20); a wait spot beside the plat on its open side (never reached on q2ctf1); a planner price for landing in a
@@ -1360,6 +1364,11 @@ climbs, accuracy level, no stuck kills (16 of the maps have plats).
   captures 3.3 -> 4.8/10 min, railgun 8.5 -> 15.4, rocket launcher 22.9 -> 27.5 (sig.), flag at home 80 -> 69% (not).
   Gladiator, the same 12 matches (igbench `--botlib gladiator`, the q2ctf1 mesh from Billy's ctf-gladiator): captures
   0.17/10 min, kills with blaster/shotgun/machinegun 55%, railgun pickups 0, 158 u/s.
+- **Top-ups from the base only** (2026-11-30, Billy on 27913: all the bots stuck): top-up and spare-ammo items within
+  `ig_armrailbase` 900 of the bot's flag, not anywhere on its half -- bots in the rail room went for the cells under
+  the middle pool and swam about. With the open-side hook routes (IG-54), 12 x 10 min against the build before:
+  frags 0.48 -> 0.61/min (sig.), fights started unarmed 21 -> 27% (sig.), captures, railgun and flag at home level;
+  stuck kills 4 -> 2.
 - **The re-arm drill** (`ig_armdrill`, tool, src/ig/ig_armdrill.c): each bot from a spawn in its base (CTF puts only a
   first spawn there; the drill's respawn resets that, and switches to the blaster so its death drops nothing) until it
   holds the rocket launcher with `ig_armdrillrockets` 15 rockets and the railgun with `ig_armdrillslugs` 20 slugs
