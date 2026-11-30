@@ -1422,6 +1422,19 @@ navigation files; nothing per map. Measured on q2ctf1 (the CTF benchmark map), 1
 - **Carrier log** (`ig_ctfdebug 1`, tool, 2026-11-29): an `igcarry` line a second per flag carrier (team, flag, long-term
   goal, the rush's away time, both flags, position). First read (IG-50's CTF analysis notes): 86% of carrying is in a standoff
   (the bot's own flag taken too), where the stock rule's 5-15 s "walk near the base" sends carriers back out.
+- **Out of the pool over the rim** (2026-11-30; Billy: out through the top, not the teleporter or the pipes; his six
+  q2ctf1 exits, work/billy-ctf1-water-exits-2026-11-30.log: swim up to the surface, look 45-75 up, hook the rim or the
+  wall above, pulled out at 500-650 u/s, down on the courtyard 1.0-1.5 s after the fire). `ig_planwaterexit` 1: within
+  `ig_planwaterexitdepth` 48 units of the surface, hooks at 8 headings and 40/55/70 up that bite above the surface on
+  dry walls, judged by the simulation against the swim (the navigation has no step out over the pool's high rim).
+  `ig_planwaterrise` 1: deeper, with the goal 100+ units above the surface, 64 units of air over it and the swim longer
+  than `ig_planwaterriseswim` 3 s, the bot swims straight up first. (Rim hooks from any depth, tried first: no change.)
+  Billy's exits as drills (start where he went in, goal where he landed; bots median before -> after, Billy): middle a
+  7.2 -> 1.4 s (1.5), middle b 5.2 -> 3.3 (1.7 from his hook), out 1 3.6 -> 2.0 (1.1), out 3 9.4 -> 9.1 (3.7), out 4
+  2.1 -> 3.4 (2.3). Full games (q2ctf1 3 x 10 min, every visit to the middle pool): out over the rim 18 -> 38%, through a
+  pipe or the teleporter 42 -> 35% (the rest leave by another pipe; many visits are for the red armour on the bottom).
+  q2ctf1 6 x 10 min against B2 (work/ctfbench/w2-q2ctf1): pickups captured 35 -> 59%, carriers killed 8.3 -> 3.5/10 min
+  (sig.), captures 3.5 -> 4.7 (n.s.); frags 0.67 -> 0.56/min (sig.). Diagnostic `ig_plandebug 8`: an `igrise` line.
 - **Weapon switch log** (`ig_weaplog 1`, tool): an `igweap` line per switch -- q2ctf1: 14 switches per bot-minute,
   half back within 3 s (listed for later: the CTF plan's weapons step).
 
