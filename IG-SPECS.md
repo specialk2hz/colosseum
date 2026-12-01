@@ -1470,6 +1470,22 @@ climbs, accuracy level, no stuck kills (16 of the maps have plats).
   its flag, or `ig_armdrilltime` 60 s; logged (`igarmdrill`), announced, respawned after `ig_armdrillpause` 2 s. A demo
   of the idea, not a target (Billy). With `ig_botpeace`, two bots: planner off ~half the runs finish (armed in ~22 s,
   back at the flag in ~31 s); planner on ~a quarter -- the slow way back up the red lift is the open item.
+- Step 3 of the 2026-12-01 design (2026-12-01), each a libvar, q2ctf1, 24 x 10 min, 10 bots, against the build
+  before it:
+  - Detour pricing, re-arm anywhere (`ig_armdetour`, 1): a top-up is the item that adds least to the bot's way to
+    its task's goal (route to the item + from it to the goal - the direct route; enemy flag for attack, get flag
+    and return flag, own flag for rush base, the team goal for defend, escort, help, camp; none: the route to the
+    item), within `ig_armdetourmax` (5) s, anywhere on the map (botlib IG_BotChooseArmItemDetour). It replaced the
+    own-base rule and the distance limits (rocket launcher 800, ammo 800, the rest 600 and 45 s). Frags 0.47 ->
+    0.57/min, rocket launcher pickups 26.8 -> 35.0 and red armour 14.0 -> 16.3 and megahealth 12.7 -> 14.7 /10 min,
+    flag pickups captured 45 -> 60%, flag at home 62 -> 75% (all sig.); railgun pickups 12.3 -> 10.0 (sig.: the
+    rocket launcher comes first now from anywhere); captures 3.6 -> 4.4 (not sig.). It sent more bots through the
+    water: stuck kills 3 -> 8 till the surface-swim fix (IG-54, `ig_botswimsurface`), with it 3.
+  - The ready rule (`ig_armready`, 0 -- off): an attacker leaves only with health 90 and armour 25. Captures 4.3
+    -> 3.4 /10 min, frags 0.57 -> 0.49 (sig.), speed 295 -> 291 u/s (sig.), flag at home 65 -> 76%: turtling.
+  - The railgun optional (`ig_armrailopt`, 0 -- off): priced by detour, `ig_armrailattack` (5) s,
+    `ig_armraildefend` (15) s for a defender, instead of a trip from the base every life. Railgun pickups 9.7 ->
+    6.9 /10 min (sig.), stuck kills 3 -> 14 (trips from mid-map took the pipes). Waits on the pipe routes.
 - The BFG out, armour first (2026-12-01, Billy on 27913: the BFG as a power weapon kept the bots in the water, and
   they took cells and the hyperblaster before the body armour in it): the BFG no longer arms a bot, nor is it or
   cells for it wanted on an arm-up (a bot that holds one still fights with it); for an unarmed bot body and combat
