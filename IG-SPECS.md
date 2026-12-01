@@ -1387,7 +1387,8 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   q2ctf1, two sets of 36 x 10 min, off/on: carrier stall time (2+ s within 96 units) at the pipe mouths 23 -> 5 s
   and 17 -> 0 s; pickups captured 54 -> 63% (sig.) and 55 -> 59%; captures 3.64 -> 3.64 and 3.17 -> 3.89 (not
   sig.); stuck kills 4 -> 8 and 15 -> 11. The red pipe (376 88 -40) has stuck kills either way (3 off, 7 on over
-  both sets): open.
+  both sets): open. Instagib q2dm1pro (9 taken out), 36 x 5 min: level (frags 3.41 -> 3.35, speed 375 -> 376, no
+  stuck kills).
 - `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`); 2:
   also each time a shaft hook gives way to the ride, and why (`igshaftride`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68
