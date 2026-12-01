@@ -1372,6 +1372,10 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   3 -> 31%; frags 0.59 -> 0.66/min, carriers killed 3.3 -> 1.5/10 min, pickups captured 48 -> 72%, flag at home
   66 -> 85% (all sig.); captures 3.4 -> 3.3, fights started unarmed 22 -> 29% (sig.: a retreating bot with a
   shotgun now shoots back), speed 294 -> 288 u/s (sig.), stuck kills 3 and 3.
+  24 x 10 min (seeds 13-24 added): frags 0.57 -> 0.69/min, flag pickups 7.6 -> 5.9/10 min, carriers killed
+  3.5 -> 2.2/10 min, pickups captured 53 -> 66%, flag at home 65 -> 81%, carry in a standoff 50 -> 21%, returns by
+  players 1.75 -> 1.12/10 min, fights started unarmed 21 -> 30% (all sig.); captures 4.1 -> 3.7 (not sig.),
+  speed 295 -> 287 u/s (sig.), stuck kills 3 and 4.
 - `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`); 2:
   also each time a shaft hook gives way to the ride, and why (`igshaftride`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68
