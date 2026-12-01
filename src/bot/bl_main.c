@@ -330,7 +330,6 @@ void BotExecuteInput(edict_t *bot)
     ucmd.forwardmove = DotProduct(forward, bi->dir) * bi->speed;
     ucmd.sidemove = DotProduct(right, bi->dir) * bi->speed;
     ucmd.upmove = fabsf(forward[2]) * bi->dir[2] * bi->speed;
-    if (BotSwimming(bot->s.origin) || IG_BotSwimmingAtSurface(bot)) ucmd.upmove += IG_BotSwimUp(forward, bi->dir) * bi->speed;   // IG: ig_botswimfire, a swimmer aiming away from its way
     //normal keyboard movement
     if (bi->actionflags & ACTION_MOVEFORWARD) ucmd.forwardmove += 400;
     if (bi->actionflags & ACTION_MOVEBACK) ucmd.forwardmove -= 400;

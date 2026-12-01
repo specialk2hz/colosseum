@@ -469,14 +469,3 @@ bool IG_BotSwimmingAtSurface(const edict_t *bot)
 {
     return gi.cvar("ig_botnav", "0", 0)->value != 0 && gi.cvar("ig_botswimsurface", "1", 0)->value != 0 && bot->waterlevel >= 2;
 }
-
-// ig_botswimfire (with ig_botnav): a swimming bot may look at its enemy rather than where it swims (the brain,
-// libvar ig_swimfire). Its move goes out as forward/side keys along the view plus an up key; stock adds up only
-// |forward z| x the move's z, so a bot looking level while its way goes up or down lost the vertical. The rest:
-// the move's z less what the forward key already gives (forward z x forward.move). Looking along its way (the
-// stock swim view) it adds next to nothing.
-float IG_BotSwimUp(const vec3_t forward, const vec3_t dir)
-{
-    if (!gi.cvar("ig_botnav", "0", 0)->value || !gi.cvar("ig_botswimfire", "1", 0)->value) return 0;
-    return dir[2] - forward[2] * DotProduct(forward, dir);
-}

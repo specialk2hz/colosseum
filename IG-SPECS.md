@@ -1366,9 +1366,8 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   shooting. Measured with the libvar `ig_firelog` (`igfire` lines: thinks with a visible enemy player within 800
   units, by water/dry and AI node, and how many fired): 12 x 10 min, water retreat 3% fired, water item grab 3%,
   against 24% and 27% on dry land. Now the bot aims at an enemy in sight unless B2 holds its blaster (ai_ig_arm.c
-  IG_SwimFire), and the game adds the rest of the swim's vertical to the up key (ig_bot.c IG_BotSwimUp: the move's
-  z less forward z x forward.move; near zero when the view follows the swim), so the bot keeps its way looking
-  elsewhere. 12 x 10 min against off (off identical to the build before): water retreat 3 -> 23% fired, item grab
+  IG_SwimFire); at first the game also added the rest of the swim's vertical to the up key (IG_BotSwimUp, since
+  removed, below). 12 x 10 min against off (off identical to the build before): water retreat 3 -> 23% fired, item grab
   3 -> 31%; frags 0.59 -> 0.66/min, carriers killed 3.3 -> 1.5/10 min, pickups captured 48 -> 72%, flag at home
   66 -> 85% (all sig.); captures 3.4 -> 3.3, fights started unarmed 22 -> 29% (sig.: a retreating bot with a
   shotgun now shoots back), speed 294 -> 288 u/s (sig.), stuck kills 3 and 3.
@@ -1376,6 +1375,13 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   3.5 -> 2.2/10 min, pickups captured 53 -> 66%, flag at home 65 -> 81%, carry in a standoff 50 -> 21%, returns by
   players 1.75 -> 1.12/10 min, fights started unarmed 21 -> 30% (all sig.); captures 4.1 -> 3.7 (not sig.),
   speed 295 -> 287 u/s (sig.), stuck kills 3 and 4.
+  Revised the same day (Billy: make sure the red side has no issues): the red pipe (376 88 -40) collected stuck kills
+  with it on -- bots swimming into the pipe rose against its lip and stayed. Two causes, both measured on seeds 49-84
+  (36 x 10 min, against off): the game's up-key rest (IG_BotSwimUp) alone gave red-pipe stuck kills 1 -> 4, speed
+  295 -> 288 u/s and frags 0.60 -> 0.56 (sig.) -- removed; turning to an enemy behind did it too -- now only an enemy
+  within `ig_swimfireangle` (60) degrees of the swim's direction is aimed at. As shipped: water retreat 3 -> 10%
+  fired, item grab 2 -> 8%, stuck kills 6 -> 2 (none in a pipe), speed 295 -> 295, frags 0.60 -> 0.62, captures
+  4.03 -> 4.06, fights started unarmed 22 -> 23% (sig.).
 - Water jumps that go down (2026-12-01, libvar `ig_waterjumpfix`, with `ig_botnav`; read at map load, be_ig_jump.c
   IG_WaterJumpsAtLoad): a water jump climbs out of water onto a ledge, but bspc also made some that end far below
   their start -- q2ctf1, 12: the blue pipe mouth from the pool's surface (z 144) down into the pipe (z -72) and onto
