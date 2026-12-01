@@ -1343,7 +1343,7 @@ climbs, accuracy level, no stuck kills (16 of the maps have plats).
   until armed; re-arm every time (a bot is nearly useless without proper guns, armour or health); unarmed bots almost
   always run; the super shotgun is strong up close and its holder wants to get close.
 - **What:** game_q3/ai_ig_arm.c (libvar `ig_arm`, pushed from `ig_botarm`; off = the stock brain). Armed = a strong
-  weapon with ammo: rocket launcher 5 rockets, railgun 5 slugs, chaingun 50 bullets, hyperblaster or BFG 50 cells,
+  weapon with ammo: rocket launcher 5 rockets, railgun 5 slugs, chaingun 50 bullets, hyperblaster 50 cells (the BFG not since 2026-12-01),
   super shotgun 10 shells; fit = health + armour `ig_armfit` 80. A bot neither armed nor fit (not a carrier, not a
   defender of a key area) drops its long-term goal, a team task included, for the arm-up item goal
   (IG_BotChooseArmItem in botlib/be_ai_goal.c: only the items IG_ArmWant names -- a strong weapon it lacks, ammo for
@@ -1439,6 +1439,15 @@ climbs, accuracy level, no stuck kills (16 of the maps have plats).
   its flag, or `ig_armdrilltime` 60 s; logged (`igarmdrill`), announced, respawned after `ig_armdrillpause` 2 s. A demo
   of the idea, not a target (Billy). With `ig_botpeace`, two bots: planner off ~half the runs finish (armed in ~22 s,
   back at the flag in ~31 s); planner on ~a quarter -- the slow way back up the red lift is the open item.
+- The BFG out, armour first (2026-12-01, Billy on 27913: the BFG as a power weapon kept the bots in the water, and
+  they took cells and the hyperblaster before the body armour in it): the BFG no longer arms a bot, nor is it or
+  cells for it wanted on an arm-up (a bot that holds one still fights with it); for an unarmed bot body and combat
+  armour (1.0, 0.95) now come before the hyperblaster (0.9) and cells (0.7) -- they were halved. 6 x 10 min: time
+  swimming 21.9 -> 12.6%; arm-up targets BFG 7138 status lines -> none, body armour 3309 -> 6796, cells 2392 -> 917.
+  12 x 10 min against the build before: fights started unarmed 27.7 -> 19.6% (sig.), speed 288 -> 297 u/s (sig.),
+  suicides 0.05 -> 0.03/min (sig.), time to armed 10.8 -> 12.5 s (sig.), frags 0.66 -> 0.46/min (sig.: BFG kills
+  63 -> 4), rocket launcher pickups 31.6 -> 24.7 and railgun 14.6 -> 11.7 /10 min (sig.), kills with the super
+  shotgun 14 -> 25% and chaingun/hyperblaster 10 -> 18% (sig.), captures 3.8 -> 4.1 (not sig.).
 
 ## IG-52: `ig_captimes` -- capture times and the fastest-capture table (trial, 2026-11-29)
 
