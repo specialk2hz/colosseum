@@ -1263,6 +1263,12 @@ because more entry types follow. game_q3/ai_ig_mem.c, ai_ig_mem.h:
   changes (`igmem <client> <seconds> need weapon 1 fit 0 errands 1: re-arm Body Armor`).
 The arm-up's state (ai_ig_arm.c's private table) moved onto it with no change in what bots do: 12 seeded q2ctf1
 matches (10 bots, 10 min) came out the same, frame for frame, as before the move (work/tools/samerun.py).
+- Sightings, the enemy memory (2026-12-01, B3 step 1; libvar `ig_memsee`, pushed with `ig_botarm`): every think a bot
+  notes each player it can see -- in its view (`ig_memseefov`, 140 degrees), not behind a wall -- in its enemies
+  section: enemy or mate (`IGS_ENEMY`, `IGS_MATE`), where, when, the way it faced; kept `ig_memseenlife` (10) s
+  (ai_ig_mem.c IG_MemSee; ai_main.c before BotDeathmatchAI). Readers: IG_MemSeenCount (by type, age, in our base),
+  IG_MemLastSeen; IG_InOurBase = within `ig_basetime` (4) s of route from our flag stand. `ig_seelog 1`: `igsee`
+  lines. Changes nothing on its own: 12 seeded q2ctf1 matches identical with it on; server time +2.5%.
 
 ## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
 
