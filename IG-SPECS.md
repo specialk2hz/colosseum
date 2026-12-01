@@ -1269,6 +1269,14 @@ matches (10 bots, 10 min) came out the same, frame for frame, as before the move
   (ai_ig_mem.c IG_MemSee; ai_main.c before BotDeathmatchAI). Readers: IG_MemSeenCount (by type, age, in our base),
   IG_MemLastSeen; IG_InOurBase = within `ig_basetime` (4) s of route from our flag stand. `ig_seelog 1`: `igsee`
   lines. Changes nothing on its own: 12 seeded q2ctf1 matches identical with it on; server time +2.5%.
+- The capture dash (2026-12-01, B3 step 2; libvar `ig_dash`, pushed with `ig_botarm`; ai_ig_carrier.c): a carrier with
+  our flag on its stand and within `ig_dashtime` (5) s of route from it, or in our base, ignores enemies (BotFindEnemy
+  false, out of the retreat node) and takes no item detours, straight home; ends on the capture, death or our flag
+  taken. Billy: a carrier that went in and started shooting instead of capping is the case it is for. Measured with
+  `ig_carrylog` (now with route time home and our flag's status) over 24 x 10 min q2ctf1: carriers in that window
+  captured 97 -> 96%, median 4.8 -> 4.3 s to the capture, time with an enemy in sight 36 -> 3%, in the retreat node
+  32 -> 2%; whole match captures 4.1 -> 4.5 /10 min, carry in a standoff 48 -> 33%, flag at home 67 -> 72% (none
+  sig.), stuck kills 4 and 2. Kept on Billy's call (the human thing to do).
 
 ## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
 
