@@ -1316,7 +1316,19 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   wider than its plat (q2ctf1: red 784..831 beside a plat at 831..897, blue likewise), the hook route starts from the
   bottom's spot farthest out from the plat and is taken whatever the plat does (only a blocked line sends the bot to
   the ride). q2ctf1: 4 of the 6 routes; rail room to flag drill 82/82 red, 72/72 blue (6.3, 7.3 s).
-- `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`).
+- Kept for the map (2026-12-01, Billy on 27914: the whole blue team stuck by the railgun; a bench match had 3-4
+  blue bots at the blue plat for 80 s): the hook-route check that takes out a grapple route after two pulls that
+  don't land in its area (be_ig_hook.c IG_TakeOut) took the shaft hooks out in nearly every match -- a pull up the
+  shaft lands as often on the plat's top beside the landing area -- and from then on the ride was the only way up,
+  so bots queued at the plat. Shaft hooks are now never taken out (`ig_shaftkeep`, 1; IG_ShaftHookBlocked checks
+  them each time anyway). And a hook from under the plat is dropped where one from the open part lands on the same
+  floor (`ig_shaftunderplat` 0; q2ctf1: 6 routes -> 4): its start is across the plat, which rises under a bot
+  walking over it -- the ride, back to its start, the plat again. 6 x 10 min with `ig_movedebug`, move lines at
+  the shaft bottoms blue/red, longest stay: before 5650/1873, 795; both 1482/1225, 71; the keep alone 1768/1444, 58.
+  12 x 10 min, both against neither: railgun kills 7.4 -> 12.7% (sig.), speed 283 -> 288 u/s, captures 4.4 -> 3.8
+  (not sig.), stuck kills 2 and 2 (none at a shaft with them on).
+- `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`); 2:
+  also each time a shaft hook gives way to the ride, and why (`igshaftride`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68
 -> 7/20); a wait spot beside the plat on its open side (never reached on q2ctf1); a planner price for landing in a
 shaft (no change). Measured with `ig_botarm` (IG-53): stuck kills at the shafts, 12 x 10 min: routes off 10, on 2;
