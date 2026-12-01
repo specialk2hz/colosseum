@@ -99,6 +99,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 53 | `ig_botarm` (brain libvar `ig_arm`) | B2: bots arm up before any task (a strong weapon with ammo, health + armour 80) and fight only when armed: unarmed bots retreat and never chase, weak guns hold fire beyond 160 units, the super shotgun closes in to 70 | ctf (trial) | trial (27913) | q2ctf1 6 x 10 min: armed 19.9 -> 9.8 s after a spawn, deaths before armed 30 -> 15%, weak-gun kills 16 -> 2%, pickups captured 21 -> 42%, carriers killed 15.5 -> 8.0/10 min (all sig.); the 14 maps the same way; railgun as a second gun: railgun kills 0 -> 14% on q2ctf1 |
 | 54 | brain libvars `ig_shaftdrop`, `ig_shafthook` (with `ig_botnav`) | lift shafts: the drop down at its real price, a hook route back up when the plat is down, the ride when not; a plat's edge jumped onto | movement | trial (with ig_botnav, CTF on 27913) | q2ctf1: base-to-railgun route 38 -> ~7 s; stuck kills at the shafts 10 -> 2 / 12 matches; instagib 25 maps level |
 | 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task > doing, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
+| 56 | bot memory (framework) | each bot's memory: needs, the errand queue, this life's choices; item and enemy sections for later entries; `ig_memlog` logs it | brain | built, no behaviour change (12 seeded matches the same) | -- |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1246,6 +1247,22 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-56: a bot's memory -- the framework (2026-12-01; step 2 of the CTF Bot Ideas doc's build order)
+
+The 2026-12-01 design (tasks, errands and memory, in the CTF Bot Ideas doc): one memory per bot, a framework
+because more entry types follow. game_q3/ai_ig_mem.c, ai_ig_mem.h:
+- self: needs, each with an urgency (today weapon: not armed, and fit: health + armour under `ig_armfit`), the
+  errand queue (the one under way at its head: the arm-up, a top-up detour or the railgun trip, with its item,
+  start, deadline), this life's choices (the railgun roll) and timers (the cooldown after a spell ran out, the
+  next top-up look); a death clears them (IG_MemNewLife, from AIEnter_Respawn).
+- items and enemies: sections of standard entries -- what, where, when learned, owner, when it lapses, a value
+  (IG_MemNote / IG_MemFind / IG_MemExpire); empty until their first entries (items seen empty, enemies last seen).
+  Own sightings only: the owner is the bot, kept so team sharing can be switched on later.
+- visible: the chase line reads the errand under way (IG-55); libvar `ig_memlog 1` logs the self section when it
+  changes (`igmem <client> <seconds> need weapon 1 fit 0 errands 1: re-arm Body Armor`).
+The arm-up's state (ai_ig_arm.c's private table) moved onto it with no change in what bots do: 12 seeded q2ctf1
+matches (10 bots, 10 min) came out the same, frame for frame, as before the move (work/tools/samerun.py).
 
 ## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
 
