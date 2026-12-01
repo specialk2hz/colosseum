@@ -321,7 +321,7 @@ void BotExecuteInput(edict_t *bot)
     //get the horizontal forward and right vector
     //if swimming movement is true 3d
     //get the pitch in the range [-180, 180]
-    if (BotSwimming(bot->s.origin)) angles[PITCH] = bi->viewangles[PITCH];
+    if (BotSwimming(bot->s.origin) || IG_BotSwimmingAtSurface(bot)) angles[PITCH] = bi->viewangles[PITCH];   // IG: ig_botnav, a bot afloat at the surface
     else angles[PITCH] = 0;
     angles[YAW] = bi->viewangles[YAW];
     angles[ROLL] = 0;

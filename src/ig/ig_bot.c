@@ -458,3 +458,12 @@ bool IG_HazardRescueEnter(edict_t *ent)
     ent->flags &= ~FL_INWATER;
     return true;
 }
+
+// ig_botnav (kill switch ig_botswimsurface, 1): a bot afloat at the water's surface swims in 3D. The bot's move is made into keys with the view's
+// pitch only when its origin is in water (bl_main.c BotSwimming); afloat at waist depth, origin just above the
+// surface, the pitch was dropped and the down of a dive went with it (upmove = |forward z| x ...) -- bots that
+// had to go under a lip from the surface pushed at the wall till the stuck kill (q2ctf1's middle pool, 2026-12-01)
+bool IG_BotSwimmingAtSurface(const edict_t *bot)
+{
+    return gi.cvar("ig_botnav", "0", 0)->value != 0 && gi.cvar("ig_botswimsurface", "1", 0)->value != 0 && bot->waterlevel >= 2;
+}

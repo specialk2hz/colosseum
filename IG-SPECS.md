@@ -1353,6 +1353,13 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   the shaft bottoms blue/red, longest stay: before 5650/1873, 795; both 1482/1225, 71; the keep alone 1768/1444, 58.
   12 x 10 min, both against neither: railgun kills 7.4 -> 12.7% (sig.), speed 283 -> 288 u/s, captures 4.4 -> 3.8
   (not sig.), stuck kills 2 and 2 (none at a shaft with them on).
+- Afloat at the surface (2026-12-01, `ig_botswimsurface`, game cvar, 1, with `ig_botnav`): the bot's move was
+  made into keys with the view's pitch only when its origin is in water (bl_main.c BotSwimming); afloat waist
+  deep, origin just above the water, the pitch went and the down of a dive with it, so a bot that had to go
+  under a lip from the surface pushed at the wall till the stuck kill (q2ctf1's middle pool, area 1344, two
+  bots in 12 matches once the arm-up's detour pricing sent more bots through the water). Now a bot with
+  waterlevel 2 or more swims in 3D. q2ctf1, 24 x 10 min: nothing significant on its own; stuck kills with the
+  detour pricing 8 -> 3. Instagib, 25 maps x 2: level, 39 of 50 matches identical (the rest have water).
 - `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`); 2:
   also each time a shaft hook gives way to the ride, and why (`igshaftride`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68

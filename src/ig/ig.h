@@ -29,6 +29,7 @@ void IG_FightStatsReset(void);
 void IG_FightStatsFrame(void);
 void IG_FightStatsReport(void);
 void IG_ArmDrillFrame(void);     // ig_armdrill.c: the re-arm drill
+bool IG_BotSwimmingAtSurface(const edict_t *bot);
 bool IG_BrainStatusCommand(edict_t *ent, const char *cmd);  // ig_hud.c: ig_chasebrain, a bot's `ig_status`
 void IG_FightShot(edict_t *ent);
 void IG_FightDamage(edict_t *targ, edict_t *attacker, int take);
