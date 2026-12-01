@@ -98,7 +98,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 52 | `ig_captimes` | CTF capture times in the capture message, and each map's fastest captures (ten players, the best bot), saved at once, shown with `captimes`, in the observer menu and at the level's end | ctf (trial) | trial (27914 only) | the table survives a restart (scratch server, 2026-11-29) |
 | 53 | `ig_botarm` (brain libvar `ig_arm`) | B2: bots arm up before any task (a strong weapon with ammo, health + armour 80) and fight only when armed: unarmed bots retreat and never chase, weak guns hold fire beyond 160 units, the super shotgun closes in to 70 | ctf (trial) | trial (27913) | q2ctf1 6 x 10 min: armed 19.9 -> 9.8 s after a spawn, deaths before armed 30 -> 15%, weak-gun kills 16 -> 2%, pickups captured 21 -> 42%, carriers killed 15.5 -> 8.0/10 min (all sig.); the 14 maps the same way; railgun as a second gun: railgun kills 0 -> 14% on q2ctf1 |
 | 54 | brain libvars `ig_shaftdrop`, `ig_shafthook` (with `ig_botnav`) | lift shafts: the drop down at its real price, a hook route back up when the plat is down, the ride when not; a plat's edge jumped onto | movement | trial (with ig_botnav, CTF on 27913) | q2ctf1: base-to-railgun route 38 -> ~7 s; stuck kills at the shafts 10 -> 2 / 12 matches; instagib 25 maps level |
-| 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
+| 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task > doing, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1251,13 +1251,49 @@ behaviour), so the roster as a whole hooks somewhat more.
 
 Billy: when watching a bot in observer mode, show what its brain is doing, as the chase line shows its name. With
 `ig_chasebrain 1` a spectator chasing a Quake III bot sees, under the speed (IG-41), one line:
-`task | route step | planner move | armed weapon` -- the task from the arm-up (re-arm, top-up, railgun trip), else
-the AI node (fight, chase, retreat, nearby item) or the long-term goal (get flag, defend, rush base, ...); the travel
-type of the last route step (walk, lift, hook, drop, ...; botlib IG_LastTravel); the planner's move this think or
-`stock` (IG_PlanStatus). The brain builds it every think (game_q3/ai_ig_status.c, from BotAI) and sends it as the
-bot's own client command `ig_status "<line>"` when it changes, at most every 0.2 s and every 5 s regardless; the game
-keeps the last per bot (src/ig/ig_hud.c), ignores it from people, strips quotes. No change to the game/brain
-interface. `ig_chasebrain 2` also logs each line (`igbrain`). q2ctf1, 10 bots: ~2.5 lines a bot a second.
+
+`task > doing | route step | planner move | armed weapon`, e.g. `get flag > top-up: Rockets | hook | sling | armed RL`
+
+- task: the standing one, kept while the bot does something else -- `carry flag`, else the long-term goal's type
+  (get flag, defend, rush base, return flag, escort, help mate, camp, patrol, hunt, attack base), else `roam`;
+- doing (with its ` > ` left out when there is none): what the bot does instead right now -- the arm-up (`re-arm: X`,
+  `top-up: X`, `railgun trip`; IG_ArmStatus), else the AI node (`fight`, `chase`, `retreat`, `nearby: X`,
+  `fight, item: X`), else a roaming bot's item goal (`item: X`);
+- the travel type of the last route step (walk, lift, hook, drop, ...; botlib IG_LastTravel); the planner's move this
+  think or `stock` (IG_PlanStatus); armed or unarmed (IG_ArmArmed) and the weapon in hand.
+
+The brain builds it every think (game_q3/ai_ig_status.c, from BotAI) and sends it as the bot's own client command
+`ig_status "<line>"` when it changes, at most every 0.2 s and every 5 s regardless; the game keeps the last per bot
+(src/ig/ig_hud.c), ignores it from people, strips quotes. No change to the game/brain interface. `ig_chasebrain 2`
+also logs each line as `igbrain <client> <seconds> <line>`; `tools/igbrainstat.py <logs>` turns those into time per
+task by what the bot does, errands per bot per minute, their median length and how they end. Display and logging
+only: no behaviour change. Fixed 2026-12-01: the line froze after the first map change (the brain's clock restarts
+each map; the last-sent and planner-pick stamps were left ahead of it).
+
+The team goal survives an arm-up: IG_ArmUpWanted returns before BotGetLongTermGoal's checks, so nothing clears
+`ltgtype` meanwhile, and the team goal's own times (get flag and defend 10 min, return flag 3, rush base 2) outlast
+a trip (at most 25 s). Tasks still change during arm-ups, from the team AI (BotTeamGoals, flag events), at the same
+rate as otherwise (1.36 changes a minute during arm-ups, 1.69 on the task itself, 1.27 in fights and items).
+
+q2ctf1, 10 bots, `ig_botarm 1` and the planner, 6 x 10 min (2026-12-01), % of each task's time:
+
+| task | min per bot per 10 | on it | re-arm | top-up | railgun trip | fight/chase/retreat | nearby item |
+|---|---|---|---|---|---|---|---|
+| defend | 3.8 | 5 | 24 | 32 | 7 | 8 | 25 |
+| get flag | 3.0 | 16 | 40 | 16 | 2 | 9 | 16 |
+| return flag | 1.3 | 12 | 50 | 12 | 4 | 10 | 12 |
+| escort | 1.0 | 11 | 44 | 14 | 7 | 11 | 12 |
+| carry flag | 0.7 | 55 | 0 | 0 | 0 | 30 | 15 |
+
+| errand | per bot per min | median s | ends: task changed | death | done |
+|---|---|---|---|---|---|
+| re-arm | 1.48 | 9.9 | 18% | 32% | 50% |
+| top-up | 1.14 | 7.8 | 15% | 2% | 83% |
+| railgun trip | 0.15 | 16.5 | 22% | 3% | 75% |
+| fight / chase / retreat | 3.96 | 0.5-1.0 | 3-5% | 0-4% | 91-97% |
+| nearby item (incl. in a fight) | 5.13 | 1.3-1.6 | 3% | 0-4% | 93-97% |
+
+Bots spend most of a task's time arming up (defend 63%, get flag 58%), and a third of re-arms end in death.
 
 ## IG-54: lift shafts -- the drop down, the hook back up (with `ig_botnav`, 2026-11-30)
 

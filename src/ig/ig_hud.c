@@ -55,7 +55,7 @@ bool IG_BrainStatusCommand(edict_t *ent, const char *cmd)
             ig_status[i][k++] = a[j];
     ig_status[i][k] = 0;
     if (gi.cvar("ig_chasebrain", "0", 0)->integer >= 2)    // 2: logged as well
-        gi.dprintf("igbrain %d %s\n", i, ig_status[i]);
+        gi.dprintf("igbrain %d %.1f %s\n", i, level.time, ig_status[i]);   // client, seconds, line
     return true;
 }
 
