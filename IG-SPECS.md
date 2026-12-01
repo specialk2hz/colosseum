@@ -1376,6 +1376,18 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   3.5 -> 2.2/10 min, pickups captured 53 -> 66%, flag at home 65 -> 81%, carry in a standoff 50 -> 21%, returns by
   players 1.75 -> 1.12/10 min, fights started unarmed 21 -> 30% (all sig.); captures 4.1 -> 3.7 (not sig.),
   speed 295 -> 287 u/s (sig.), stuck kills 3 and 4.
+- Water jumps that go down (2026-12-01, libvar `ig_waterjumpfix`, with `ig_botnav`; read at map load, be_ig_jump.c
+  IG_WaterJumpsAtLoad): a water jump climbs out of water onto a ledge, but bspc also made some that end far below
+  their start -- q2ctf1, 12: the blue pipe mouth from the pool's surface (z 144) down into the pipe (z -72) and onto
+  the ledges in the mouth, 3 at the red mouth. A carrier near the surface took one, bobbed there, fell back into the
+  pool and took it again (carriers stuck at the pipe's water-side entrance). Those ending more than
+  `ig_waterjumpdrop` (32) units below their start are taken out (TRAVEL_INVALID); `ig_liftdebug 1` lists them.
+  52 maps have some (546); in the instagib rotation only q2dm1pro (9). Found with the libvar `ig_carrylog`
+  (`igcarry` lines: a flag carrier's place, AI node, enemy each think) and `ig_movedebug` now also in a retreat.
+  q2ctf1, two sets of 36 x 10 min, off/on: carrier stall time (2+ s within 96 units) at the pipe mouths 23 -> 5 s
+  and 17 -> 0 s; pickups captured 54 -> 63% (sig.) and 55 -> 59%; captures 3.64 -> 3.64 and 3.17 -> 3.89 (not
+  sig.); stuck kills 4 -> 8 and 15 -> 11. The red pipe (376 88 -40) has stuck kills either way (3 off, 7 on over
+  both sets): open.
 - `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`); 2:
   also each time a shaft hook gives way to the ride, and why (`igshaftride`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68

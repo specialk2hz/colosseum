@@ -70,6 +70,7 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_platarea", nav ? "1" : "0");   // a plat below its top is not its top yet (ig_botnav)
     lib->funcs.BotLibVarSet("ig_shaftdrop", nav ? "1" : "0");   // drops into lift shafts at a real price (ig_botnav); read at map load
     lib->funcs.BotLibVarSet("ig_shafthook", nav ? "1" : "0");   // and the hook back up out of them (ig_botnav); read at map load
+    lib->funcs.BotLibVarSet("ig_waterjumpfix", nav ? "1" : "0");   // water jumps that go down taken out (ig_botnav); read at map load
     lib->funcs.BotLibVarSet("ig_gapjumps", nav ? "1" : "0");   // IG-46, folded into ig_botnav; read at map load
     lib->funcs.BotLibVarSet("ig_fastjumps", nav ? "1" : "0");   // IG-47, folded into ig_botnav (ig-0.5); read at map load
     lib->funcs.BotLibVarSet("ig_ladder", gi.cvar("ig_botladder", "0", 0)->value ? "1" : "0");   // Q2 ladders: face them, 45 deg (every mode)
