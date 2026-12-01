@@ -77,6 +77,7 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_armdrill", gi.cvar("ig_armdrill", "0", 0)->value ? "1" : "0");   // the re-arm drill: back to the flag once armed (ig_armdrill.c)
     lib->funcs.BotLibVarSet("ig_chasebrain", gi.cvar("ig_chasebrain", "0", 0)->value ? "1" : "0");   // the brain's status for chase cameras (ig_hud.c)
     lib->funcs.BotLibVarSet("ig_weaponstay", gi.cvar("ig_botarm", "0", 0)->value && ((int)dmflags->value & DF_WEAPONS_STAY) ? "1" : "0");   // B2: a held weapon is no item to fetch when weapons stay
+    lib->funcs.BotLibVarSet("ig_swimfire", nav && gi.cvar("ig_botswimfire", "1", 0)->value ? "1" : "0");   // a swimming bot aims and fires in a retreat or an item grab (ig_botnav)
     lib->funcs.BotLibVarSet("ig_weapkeep", gi.cvar("ig_botarm", "0", 0)->value ? "1" : "0");   // B2: no weapon flip-flopping, with ig_botarm
     // Falling damage for the planner's price (fall damage 2026-11-29): on when the
     // mode has it (P_FallingDamage); CTF's grapple spares a landing made hooked or
@@ -466,4 +467,15 @@ bool IG_HazardRescueEnter(edict_t *ent)
 bool IG_BotSwimmingAtSurface(const edict_t *bot)
 {
     return gi.cvar("ig_botnav", "0", 0)->value != 0 && gi.cvar("ig_botswimsurface", "1", 0)->value != 0 && bot->waterlevel >= 2;
+}
+
+// ig_botswimfire (with ig_botnav): a swimming bot may look at its enemy rather than where it swims (the brain,
+// libvar ig_swimfire). Its move goes out as forward/side keys along the view plus an up key; stock adds up only
+// |forward z| x the move's z, so a bot looking level while its way goes up or down lost the vertical. The rest:
+// the move's z less what the forward key already gives (forward z x forward.move). Looking along its way (the
+// stock swim view) it adds next to nothing.
+float IG_BotSwimUp(const vec3_t forward, const vec3_t dir)
+{
+    if (!gi.cvar("ig_botnav", "0", 0)->value || !gi.cvar("ig_botswimfire", "1", 0)->value) return 0;
+    return dir[2] - forward[2] * DotProduct(forward, dir);
 }

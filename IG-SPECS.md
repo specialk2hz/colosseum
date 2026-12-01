@@ -1360,6 +1360,18 @@ Gladiator priced falls that hurt), so the route from a base to its railgun went 
   bots in 12 matches once the arm-up's detour pricing sent more bots through the water). Now a bot with
   waterlevel 2 or more swims in 3D. q2ctf1, 24 x 10 min: nothing significant on its own; stuck kills with the
   detour pricing 8 -> 3. Instagib, 25 maps x 2: level, 39 of 50 matches identical (the rest have water).
+- Firing while swimming (2026-12-01, `ig_botswimfire`, game cvar, 1, with `ig_botnav`; libvar `ig_swimfire`): in
+  a retreat or an item grab mid-fight, stock locks a swimming bot's view to its swim direction
+  (MOVERESULT_SWIMVIEW), so it never aims and all but never fires -- bots face to face in q2ctf1's pipes not
+  shooting. Measured with the libvar `ig_firelog` (`igfire` lines: thinks with a visible enemy player within 800
+  units, by water/dry and AI node, and how many fired): 12 x 10 min, water retreat 3% fired, water item grab 3%,
+  against 24% and 27% on dry land. Now the bot aims at an enemy in sight unless B2 holds its blaster (ai_ig_arm.c
+  IG_SwimFire), and the game adds the rest of the swim's vertical to the up key (ig_bot.c IG_BotSwimUp: the move's
+  z less forward z x forward.move; near zero when the view follows the swim), so the bot keeps its way looking
+  elsewhere. 12 x 10 min against off (off identical to the build before): water retreat 3 -> 23% fired, item grab
+  3 -> 31%; frags 0.59 -> 0.66/min, carriers killed 3.3 -> 1.5/10 min, pickups captured 48 -> 72%, flag at home
+  66 -> 85% (all sig.); captures 3.4 -> 3.3, fights started unarmed 22 -> 29% (sig.: a retreating bot with a
+  shotgun now shoots back), speed 294 -> 288 u/s (sig.), stuck kills 3 and 3.
 - `ig_liftdebug 1`: the repriced drops (`igshaft`), the hook routes and why any were refused (`igshafthook`); 2:
   also each time a shaft hook gives way to the ride, and why (`igshaftride`).
 Tried and removed: a new walk-off step from the plat's top area down (bots stalled on the plat's top area: drill 68/68
