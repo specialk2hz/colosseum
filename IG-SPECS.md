@@ -1530,6 +1530,17 @@ climbs, accuracy level, no stuck kills (16 of the maps have plats).
   suicides 0.05 -> 0.03/min (sig.), time to armed 10.8 -> 12.5 s (sig.), frags 0.66 -> 0.46/min (sig.: BFG kills
   63 -> 4), rocket launcher pickups 31.6 -> 24.7 and railgun 14.6 -> 11.7 /10 min (sig.), kills with the super
   shotgun 14 -> 25% and chaingun/hyperblaster 10 -> 18% (sig.), captures 3.8 -> 4.1 (not sig.).
+- Claims between mates (2026-12-01, libvar `ig_armclaim`, pushed with `ig_botarm`): an arm item a teammate's errand is
+  on its way to is left to it, unless this bot gets there `ig_armclaimlead` (1) s sooner (ai_ig_arm.c IG_ArmClaimed;
+  the mate's claim read from its memory's errand). And a fresh spawn whose base rocket launcher a mate has claimed
+  goes for the railgun instead, the rockets after (`ig_armclaimrail`, 1; Billy's idea: the two power weapons split).
+  Races counted with `ig_armgoallog` + `ig_chasebrain 2`, tools/igbrainstat.py --races. q2ctf1, 24 x 10 min:
+  claims alone against none -- races 18 -> 6% of arm-item picks, time to armed 13.6 -> 12.7 s, rocket launcher
+  pickups 31 -> 39 /10 min, fights started unarmed 25 -> 23%, speed 294 -> 301 u/s (all sig.), captures 3.8 -> 3.4
+  (not sig.). The railgun instead, against claims alone: railgun re-arm picks 69 -> 152, railgun pickups 9.2 -> 11.6
+  /10 min and kills with it 5.9 -> 9.2% (sig.), captures 3.4 -> 4.1 (not sig.). Both against none: time to armed
+  -0.9 s, rocket launcher +16%, railgun +34%, speed +4 u/s (sig.), captures 3.8 -> 4.1, flag at home 72 -> 67% (not
+  sig.); stuck kills 3, 2, 4.
 
 ## IG-52: `ig_captimes` -- capture times and the fastest-capture table (trial, 2026-11-29)
 

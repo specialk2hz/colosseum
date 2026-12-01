@@ -80,6 +80,7 @@ void IG_BotLibVars(struct bot_library_s *lib)
     lib->funcs.BotLibVarSet("ig_weaponstay", gi.cvar("ig_botarm", "0", 0)->value && ((int)dmflags->value & DF_WEAPONS_STAY) ? "1" : "0");   // B2: a held weapon is no item to fetch when weapons stay
     lib->funcs.BotLibVarSet("ig_swimfire", nav && gi.cvar("ig_botswimfire", "1", 0)->value ? "1" : "0");   // a swimming bot aims and fires in a retreat or an item grab (ig_botnav)
     lib->funcs.BotLibVarSet("ig_weapkeep", gi.cvar("ig_botarm", "0", 0)->value ? "1" : "0");   // B2: no weapon flip-flopping, with ig_botarm
+    lib->funcs.BotLibVarSet("ig_armclaim", gi.cvar("ig_botarm", "0", 0)->value ? "1" : "0");   // B2: an arm item a teammate is on its way to is left to it, with ig_botarm
     // Falling damage for the planner's price (fall damage 2026-11-29): on when the
     // mode has it (P_FallingDamage); CTF's grapple spares a landing made hooked or
     // within two frames of the let-go, so a hook down is a safe way down there.
