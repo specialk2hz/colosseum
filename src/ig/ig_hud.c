@@ -59,6 +59,43 @@ bool IG_BrainStatusCommand(edict_t *ent, const char *cmd)
     return true;
 }
 
+// The brain's line as a column to the right of the chase plate, one item a row (Billy, 2026-12-01):
+//   get flag            <- the task (highlighted)
+//   top-up: Rockets     <- what the bot does instead, or "on task"
+//   hook  sling         <- the route step when it is not a plain walk, and the planner's move or "stock"
+//   armed RL            <- armed or not, the weapon in hand
+// The brain's line is "task > doing | step | move | weapon" (kept whole for the igbrain log).
+static void IG_ChaseBrainColumn(const char *line, char *s, size_t size, bool osp)
+{
+    char buf[128], *part[4] = { 0 }, *task, *doing, *p, row[64];
+    const char *rows[4];
+    int n = 0, i, x = osp ? 312 : 208, y = osp ? -67 : -76;
+    size_t len;
+
+    Q_strlcpy(buf, line, sizeof(buf));
+    for (p = buf; n < 4 && p; n++) {
+        part[n] = p;
+        if ((p = strstr(p, " | ")) != NULL) { *p = 0; p += 3; }
+    }
+    task = part[0];
+    doing = (p = strstr(task, " > ")) ? (*p = 0, p + 3) : NULL;
+    if (n < 4)    // "dead", or a line from an older brain: the whole of it, one row
+        rows[0] = line, rows[1] = rows[2] = rows[3] = NULL;
+    else {
+        bool plain = !strcmp(part[1], "walk") || !strcmp(part[1], "-");    // a walk is most of the time: left out
+        Q_snprintf(row, sizeof(row), "%s%s%s", plain ? "" : part[1], plain ? "" : "  ", part[2]);
+        rows[0] = task; rows[1] = doing ? doing : "on task"; rows[2] = row; rows[3] = part[3];
+    }
+    for (i = 0; i < 4; i++) {
+        if (!rows[i])
+            continue;
+        len = strlen(s);
+        if (len >= size)
+            return;
+        Q_snprintf(s + len, size - len, " xv %d yb %d %s \"%s\"", x, y + 8 * i, i ? "string" : "string2", rows[i]);
+    }
+}
+
 // Append the speed line to the chase layout `s`, placed under the chase text:
 // OSP's plate sits at xv 44 yb -59, the others' at xv 0 yb -68.
 void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
@@ -75,10 +112,6 @@ void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
     Q_snprintf(s + len, size - len, osp ? " xv 44 yb -51 string2 \"%d ups\"" : " xv 0 yb -60 string2 \"%d ups\"",
                (int)(speed + 0.5f));
     if (IG_ChaseBrainOn() && targ->client && targ - g_edicts - 1 >= 0 && targ - g_edicts - 1 < MAX_CLIENTS &&
-        ig_status[targ - g_edicts - 1][0] && (targ->flags & (FL_BOTCLIENT | FL_BOT))) {
-        len = strlen(s);
-        if (len < size)
-            Q_snprintf(s + len, size - len, osp ? " xv 44 yb -43 string \"%s\"" : " xv 0 yb -52 string \"%s\"",
-                       ig_status[targ - g_edicts - 1]);
-    }
+        ig_status[targ - g_edicts - 1][0] && (targ->flags & (FL_BOTCLIENT | FL_BOT)))
+        IG_ChaseBrainColumn(ig_status[targ - g_edicts - 1], s, size, osp);
 }

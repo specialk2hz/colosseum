@@ -1250,7 +1250,9 @@ behaviour), so the roster as a whole hooks somewhat more.
 ## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
 
 Billy: when watching a bot in observer mode, show what its brain is doing, as the chase line shows its name. With
-`ig_chasebrain 1` a spectator chasing a Quake III bot sees, under the speed (IG-41), one line:
+`ig_chasebrain 1` a spectator chasing a Quake III bot sees, in a column right of the chase plate (IG-41's speed under
+it), the brain's line one item a row -- task (highlighted), doing or `on task`, the route step unless a plain walk
+plus the planner's move, armed and weapon (2026-12-01, Billy: a column, stacked; walk, nearly constant, left out). The line:
 
 `task > doing | route step | planner move | armed weapon`, e.g. `get flag > top-up: Rockets | hook | sling | armed RL`
 
