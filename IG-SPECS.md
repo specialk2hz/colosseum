@@ -1297,6 +1297,13 @@ q2ctf1, 10 bots, `ig_botarm 1` and the planner, 6 x 10 min (2026-12-01), % of ea
 
 Bots spend most of a task's time arming up (defend 63%, get flag 58%), and a third of re-arms end in death.
 
+Races between mates (2026-12-01): with the libvar `ig_armgoallog 1` the brain logs each arm item it picks
+(`igarmgoal <client> team <t> <rearm|topup|rail> item <n> <name>`), and `tools/igbrainstat.py --races` counts a
+race when a bot picks the item a teammate is still on its way to. q2ctf1, 6 x 10 min (with the BFG out): 2577
+picks, 409 races (16%, 0.68 per bot per minute) -- the same rockets box 148, body armour 98, hyperblaster 35,
+slugs 29, the rocket launcher and railgun 28 each (weapons stay, so those cost nothing). Not rare: claims between
+mates (the design's open question) are worth building.
+
 ## IG-54: lift shafts -- the drop down, the hook back up (with `ig_botnav`, 2026-11-30)
 
 Billy: the bots never went for q2ctf1's railguns, down a lift off each flag room, and the hook takes a player in and

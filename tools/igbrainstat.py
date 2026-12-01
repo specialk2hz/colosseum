@@ -15,6 +15,9 @@ errands shorter than 0.2 s are missed). An errand is a run of lines with the sam
 item inside a re-arm is the same errand. Time while dead is left out.
 
   python3 tools/igbrainstat.py work/ctfbench/st1/logs/*.log [--window 600]
+
+With the libvar ig_armgoallog 1 the brain also logs each arm item it picks (`igarmgoal <client> team <t> <kind>
+item <n> <name>`); --races then counts races: a bot picking the item a teammate is already on its way to.
 """
 import argparse
 import collections
@@ -63,7 +66,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('logs', nargs='+')
     ap.add_argument('--window', type=float, default=600, help='seconds at the end of each log (0: all)')
+    ap.add_argument('--races', action='store_true', help='teammates going for the same arm item')
     a = ap.parse_args()
+    if a.races:
+        return races(a.logs, a.window)
 
     tasktime = collections.defaultdict(lambda: collections.Counter())    # task -> kind -> seconds
     errands = collections.defaultdict(list)    # task at start -> [(kind, length, end)]
@@ -137,6 +143,55 @@ def main():
         print('\n## Task changes while arming up (from -> to: count)\n')
         for (f, to), n in ch.most_common(12):
             print(f'- {f} -> {to}: {n}')
+
+
+def races(paths, window):
+    """A race: a bot picks an arm item a teammate picked and is still on (its status still an arm-up)."""
+    goal = re.compile(r'^igarmgoal (\d+) team (\d+) (\w+) item (\d+) (.*)$')
+    picks = nraces = 0
+    botmin = 0.0
+    byitem = collections.Counter()
+    kinds = collections.Counter()
+    for path in paths:
+        rows = []
+        t = 0.0
+        with open(path, errors='replace') as f:
+            for ln in f:
+                ln = ln.rstrip('\n')
+                m = LINE.match(ln)
+                if m:
+                    t = float(m.group(2))
+                    rows.append(('s', t, int(m.group(1)), m.group(3)))
+                    continue
+                m = goal.match(ln)
+                if m:
+                    rows.append(('g', t, int(m.group(1)), (int(m.group(2)), m.group(3), int(m.group(4)), m.group(5))))
+        if not rows:
+            continue
+        tend = max(r[1] for r in rows)
+        t0 = tend - window if window else 0
+        clients = {r[2] for r in rows if r[0] == 's'}
+        botmin += len(clients) * (tend - t0) / 60
+        on = {}    # client -> (team, item) while its status is an arm-up
+        for kind, tm, c, x in rows:
+            if kind == 's':
+                head = x.split(' | ')[0]
+                doing = head.partition(' > ')[2]
+                if not doing.startswith(('re-arm', 'top-up', 'railgun trip')):
+                    on.pop(c, None)
+                continue
+            team, k, item, name = x
+            if tm >= t0:
+                picks += 1
+                if any(oc != c and ot == team and oi == item for oc, (ot, oi) in on.items()):
+                    nraces += 1
+                    byitem[name] += 1
+                    kinds[k] += 1
+            on[c] = (team, item)
+    print(f'{len(paths)} logs, {botmin:.0f} bot-minutes: {picks} arm item picks, {nraces} races '
+          f'({100 * nraces / max(picks, 1):.0f}% of picks, {nraces / max(botmin, 1):.2f} per bot per minute)')
+    print('raced items:', ', '.join(f'{k} {v}' for k, v in byitem.most_common(10)))
+    print('by kind of pick:', ', '.join(f'{k} {v}' for k, v in kinds.most_common()))
 
 
 if __name__ == '__main__':
