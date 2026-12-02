@@ -1259,8 +1259,9 @@ each task says what a bot does about enemies and items. Built on the enemy memor
 |---|---|---|---|---|---|
 | Capture dash | `ig_dash` (pushed with `ig_botarm`) | carrying their flag, our flag on its stand, our stand within `ig_dashtime` (5) s of route or the bot in our base | ignores enemies (no battle nodes), no item detours, straight to our stand | capture, death, or our flag taken | on 27913 |
 | Get in and get out | `ig_grabgo` (0, not pushed yet) | task get flag or attack their base, not carrying, their flag on its stand, their stand within `ig_grabtime` (4) s of route | ignores enemies, items and arm-up errands (point of no return); straight to the flag | the grab (it is a carrier then), death, or their flag gone | built, off: hurts alone (below); to be switched on with the hold and return squads |
-| Standoff hold | `ig_hold` (0) | carrying their flag, our flag not on its stand, the bot in our base | holds a spot in our base (areas within `ig_holdbase` 3 s of our stand): hidden from the enemies it saw in the last `ig_holdseen` (10) s, near our stand, kept unless another is clearly better; rethought every `ig_holdthink` (2) s; fights from there as the stock carrier does | our flag back (then the dash), or death | WIP: benching with get in and get out |
-| Overrun | `ig_overrun` (1, inside the hold) | at least two enemies, and more enemies than mates, seen in our base in the last 5 s | holds on high ground in our half (`ig_holdhigh` 64 units over our stand, nearer our stand than theirs), away from the enemies, favouring a spot within 400 units of a mate it saw, moving between spots | it sees the balance restored, or 10 s without a look | WIP, with the hold |
+| Standoff: roam | `ig_hold` (0) | carrying their flag, an enemy carries ours, the bot in our base | stays around our base and keeps moving (Billy, 2026-12-02: not parked on the stand): re-arms from our base when not armed or fit (an arm-up's wants, within `ig_holdarmdist` 900 of our stand); else spots in our base (areas within `ig_holdbase` 3 s of our stand, never the stand) hidden from the enemies it saw in the last `ig_holdseen` (10) s, a new one on arrival or every `ig_roamtime` (4) s | our flag back (then the dash), or death | WIP, with get in and get out |
+| Hold | `ig_hold` (0) | carrying their flag, ours lies dropped (no player carries it: the HUD shows players as much) | waits at a hidden spot near our stand, ready to capture when it is returned; rethought every `ig_holdthink` (2) s, kept unless another is clearly better | as above | WIP |
+| Overrun | `ig_overrun` (1, inside `ig_hold`) | at least two enemies, and more enemies than mates, seen in our base in the last 5 s | high ground in our half (outside the base, nearer our stand than theirs, the highest `ig_holdhighpart` 0.25 of those areas), away from the enemies, favouring a spot within 400 units of a mate it saw, moving on every 2 s | it sees the balance restored, or 10 s without a look | WIP |
 | Hurt attacker in their base | -- | -- | (design: a way out without a fight, with the flag if close; else fight) | -- | not built |
 | Escaping carrier, safe | -- | -- | (design: evade, shoot only what blocks the way out, never turn back; re-armour after 3 s unseen at our base, 6 s mid-map) | -- | not built |
 
@@ -1284,7 +1285,14 @@ Logs (testing): `ig_carrylog` (`igcarry`: a carrier's place, node, enemy, route 
   /10 min, pickups captured 57 -> 27%, returns by players 1.8 -> 4.8 (all sig.), captures 4.5 -> 3.5 (not sig.),
   stuck kills 2 -> 10 (4 on the red base's ladder at 1120 -68). Both flags were nearly always out: it waits on the
   standoff hold and the return squads (B5) before it can pay.
-- The standoff hold, measured: pending (24 x 10 min with get in and get out, against the dash build).
+- The standoff, measured with get in and get out (24 x 10 min q2ctf1, against the dash build). First version (the
+  carrier waited at one hidden spot in every standoff): carrier speed in a standoff 306 -> 190 u/s, carriers killed at
+  their own base 23 -> 55%. Reworked on Billy's call (roam and re-arm while an enemy has our flag; hold only when ours
+  is dropped; overrun spots fixed -- a bot mid-hop had no area, so every spot looked out of reach, and "64 units over
+  our stand" found only unreachable ledges on q2ctf1): standoff carriers 305 u/s, killed at their own base 39%;
+  overall flag pickups 7.8 -> 14.2 /10 min, flag at home 72 -> 19%, carry in a standoff 33 -> 88%, carriers killed
+  3.4 -> 10.3 /10 min, pickups captured 57 -> 27%, returns by players 1.8 -> 5.8 (all sig.); captures 4.5 -> 4.1
+  (not sig.); stuck kills 2 -> 6. Both flags stay out: next, the return squads (B5).
 
 ## IG-56: a bot's memory -- the framework (2026-12-01; step 2 of the CTF Bot Ideas doc's build order)
 
