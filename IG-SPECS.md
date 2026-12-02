@@ -1277,6 +1277,15 @@ matches (10 bots, 10 min) came out the same, frame for frame, as before the move
   captured 97 -> 96%, median 4.8 -> 4.3 s to the capture, time with an enemy in sight 36 -> 3%, in the retreat node
   32 -> 2%; whole match captures 4.1 -> 4.5 /10 min, carry in a standoff 48 -> 33%, flag at home 67 -> 72% (none
   sig.), stuck kills 4 and 2. Kept on Billy's call (the human thing to do).
+- Get in and get out (2026-12-02, B3; libvar `ig_grabgo`, 0 -- built, off, not pushed): a bot sent for their flag
+  (get flag, attack their base) within `ig_grabtime` (4) s of route from their stand, their flag on it, ignores
+  enemies, items and arm-up errands (IG_GrabAndGo; with the dash, IG_IgnoreEnemies leaves the battle and nearby-item
+  nodes). Libvar `ig_attacklog` logs bots in the enemy base (`igattack`). q2ctf1, 24 x 10 min against the dash
+  build: visits to their base that took the flag 6 -> 29%, an enemy in sight there 82 -> 34% of the time; but flag
+  pickups 7.8 -> 12.1 /10 min, flag at home 72 -> 15%, carry in a standoff 33 -> 91%, carriers killed 3.4 -> 8.8
+  /10 min, pickups captured 57 -> 27%, returns by players 1.8 -> 4.8 (all sig.), captures 4.5 -> 3.5 (not sig.),
+  stuck kills 2 -> 10 (4 on the red base's ladder at 1120 -68). Both flags were nearly always out: it waits on the
+  standoff hold and the return squads (B5) before it can pay.
 
 ## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
 
