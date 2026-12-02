@@ -100,7 +100,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 54 | brain libvars `ig_shaftdrop`, `ig_shafthook` (with `ig_botnav`) | lift shafts: the drop down at its real price, a hook route back up when the plat is down, the ride when not; a plat's edge jumped onto | movement | trial (with ig_botnav, CTF on 27913) | q2ctf1: base-to-railgun route 38 -> ~7 s; stuck kills at the shafts 10 -> 2 / 12 matches; instagib 25 maps level |
 | 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task > doing, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
 | 56 | bot memory (framework) | each bot's memory: needs, the errand queue, this life's choices; item and enemy sections for later entries; `ig_memlog` logs it | brain | built, no behaviour change (12 seeded matches the same) | -- |
-| 57 | brain libvars `ig_dash` (on, with `ig_botarm`), `ig_grabgo`, `ig_hold`, `ig_overrun` | B3 stances: the capture dash; get in and get out (attackers in their base go for the flag, no fights); the standoff hold (a carrier waits hidden in our base, high ground in our half when overrun) | brain | dash on 27913; get in and get out and the hold WIP, to go on together | dash: enemy in sight near home 36 -> 3%; get in and get out alone: grabs 6 -> 29% of visits but flag at home 72 -> 15%, captures 4.5 -> 3.5 |
+| 57 | brain libvars `ig_dash` (on, with `ig_botarm`), `ig_grabgo` + `ig_grabgate`, `ig_hold`, `ig_returns`, `ig_roles` | B3/B5 stances and CTF roles: the capture dash; get in and get out, gated; the standoff (roam, hold, overrun); returning our flag (dropped, hunt, search); roles by share with a roaming midfielder | brain | dash on 27913; the rest a package on 27914 for Billy | package vs today, 48 x 10 min: captures 3.9 -> 5.7 /10 min, frags +19% (sig.) |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1269,6 +1269,7 @@ each task says what a bot does about enemies and items. Built on the enemy memor
 | Defender / attacker | `ig_roles` | the role | defender: defends our flag (stock defend); attacker: get flag while their flag is home, else the stock choices | -- | WIP |
 | Midfielder | `ig_roles` | the role, not carrying | roams the middle (areas about as far by route from both stands, `ig_midband` 0.25 of the two times' sum, outside both bases): a new spot on arrival or every `ig_midtime` (5) s, never parked; re-arms through the errands; hunts an enemy carrier it has seen | -- | WIP; escorting our carrier not built; role hand-off (a respawn fills a gap) to decide on the coverage numbers |
 | Defender at home | `ig_armdefendbase` (1) | a defender's arm-up and top-ups | items in our base only (within `ig_basetime` 4 s of our stand), not anywhere in our half | -- | built: with roles A, unguarded 26 -> 17% (sig.), captures 4.8 -> 4.2 (n.s.) |
+| Gate on get in and get out | `ig_grabgate` (1, inside `ig_grabgo`) | as get in and get out | the grab goes ahead only for a bot armed (a power weapon with ammo), with health + armour at least `ig_grabfit` (100), that has not seen more enemies than mates in their base in the last 5 s; otherwise the stock attacker with its arm-up | -- | built; the package's best (below) |
 | Hurt attacker in their base | -- | -- | (design: a way out without a fight, with the flag if close; else fight) | -- | not built |
 | Escaping carrier, safe | -- | -- | (design: evade, shoot only what blocks the way out, never turn back; re-armour after 3 s unseen at our base, 6 s mid-map) | -- | not built |
 
@@ -1300,6 +1301,20 @@ Logs (testing): `ig_carrylog` (`igcarry`: a carrier's place, node, enemy, route 
   overall flag pickups 7.8 -> 14.2 /10 min, flag at home 72 -> 19%, carry in a standoff 33 -> 88%, carriers killed
   3.4 -> 10.3 /10 min, pickups captured 57 -> 27%, returns by players 1.8 -> 5.8 (all sig.); captures 4.5 -> 4.1
   (not sig.); stuck kills 2 -> 6. Both flags stay out: next, the return squads (B5).
+- The return rules (2026-12-02), with get in and get out and the standoff, 24 x 10 min: against the group without them
+  returns by players 5.8 -> 5.6, captures 4.1 -> 3.3 (not sig.); dropped flags left to return on their own 0.83 -> 0.08
+  /10 min. Stock returners camp their stand; the enemy carrier now roams its base, so the hunt seldom has a sighting.
+  With the search too: returns 5.6 -> 5.0, captures 3.3 -> 3.5 (not sig.): a returned flag is taken again at once.
+- Roles, all with get in and get out, the standoff and the return rules, 24 x 10 min against today's 27913 build:
+  option A (1/1/3 at 5 a side) captures 4.5 -> 4.8, frags 0.63 -> 0.75 (sig.), flag at home 72 -> 15%, our flag
+  unguarded 13 -> 26% (sig.); option B (thirds; 2/2/1 at 5 a side by its rounding) captures 3.9, flag at home 49%.
+  Option A kept. Defenders at home (`ig_armdefendbase`): unguarded 26 -> 17% (sig.).
+- The gate (`ig_grabgate`), 48 x 10 min (seeds 1-48): grabs per visit to their base 14% (6% today, 28% ungated);
+  against the package without it: captures 4.1 -> 5.7 /10 min, pickups captured 31 -> 39%, flag at home 13 -> 31%, carry
+  in a standoff 91 -> 79% (all sig.). The whole package against today's build: captures 3.9 -> 5.7 /10 min (+45%),
+  frags 0.62 -> 0.74 /min (both sig.), speed level, flag at home 76 -> 31%, carriers killed 3.3 -> 8.9 /10 min, our flag
+  unguarded 10 -> 18% (sig.), stuck kills 7 -> 5. On 27914 for Billy. Gated-out attackers in their base fight as
+  before (enemy in sight 67% of their time there, the retreat node 40%): the hurt attacker's way out is still to build.
 
 ## IG-56: a bot's memory -- the framework (2026-12-01; step 2 of the CTF Bot Ideas doc's build order)
 
