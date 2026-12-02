@@ -100,6 +100,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 54 | brain libvars `ig_shaftdrop`, `ig_shafthook` (with `ig_botnav`) | lift shafts: the drop down at its real price, a hook route back up when the plat is down, the ride when not; a plat's edge jumped onto | movement | trial (with ig_botnav, CTF on 27913) | q2ctf1: base-to-railgun route 38 -> ~7 s; stuck kills at the shafts 10 -> 2 / 12 matches; instagib 25 maps level |
 | 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task > doing, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
 | 56 | bot memory (framework) | each bot's memory: needs, the errand queue, this life's choices; item and enemy sections for later entries; `ig_memlog` logs it | brain | built, no behaviour change (12 seeded matches the same) | -- |
+| 57 | brain libvars `ig_dash` (on, with `ig_botarm`), `ig_grabgo`, `ig_hold`, `ig_overrun` | B3 stances: the capture dash; get in and get out (attackers in their base go for the flag, no fights); the standoff hold (a carrier waits hidden in our base, high ground in our half when overrun) | brain | dash on 27913; get in and get out and the hold WIP, to go on together | dash: enemy in sight near home 36 -> 3%; get in and get out alone: grabs 6 -> 29% of visits but flag at home 72 -> 15%, captures 4.5 -> 3.5 |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1248,6 +1249,43 @@ behaviour), so the roster as a whole hooks somewhat more.
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
 
+## IG-57: B3 -- the stances: capture dash, get in and get out, standoff hold (2026-12-01/02; brain libvars, ai_ig_carrier.c)
+
+The CTF Bot Ideas doc's stance table (designed with Billy 2026-12-01): a fight is an interruption like an errand, and
+each task says what a bot does about enemies and items. Built on the enemy memory (IG-56's sightings, `ig_memsee`).
+"Our base" everywhere = within `ig_basetime` (4) s of route from our flag stand (no hand-marking per map).
+
+| Rule | Switch (brain libvar) | When | What the bot does | Ends | Status |
+|---|---|---|---|---|---|
+| Capture dash | `ig_dash` (pushed with `ig_botarm`) | carrying their flag, our flag on its stand, our stand within `ig_dashtime` (5) s of route or the bot in our base | ignores enemies (no battle nodes), no item detours, straight to our stand | capture, death, or our flag taken | on 27913 |
+| Get in and get out | `ig_grabgo` (0, not pushed yet) | task get flag or attack their base, not carrying, their flag on its stand, their stand within `ig_grabtime` (4) s of route | ignores enemies, items and arm-up errands (point of no return); straight to the flag | the grab (it is a carrier then), death, or their flag gone | built, off: hurts alone (below); to be switched on with the hold and return squads |
+| Standoff hold | `ig_hold` (0) | carrying their flag, our flag not on its stand, the bot in our base | holds a spot in our base (areas within `ig_holdbase` 3 s of our stand): hidden from the enemies it saw in the last `ig_holdseen` (10) s, near our stand, kept unless another is clearly better; rethought every `ig_holdthink` (2) s; fights from there as the stock carrier does | our flag back (then the dash), or death | WIP: benching with get in and get out |
+| Overrun | `ig_overrun` (1, inside the hold) | at least two enemies, and more enemies than mates, seen in our base in the last 5 s | holds on high ground in our half (`ig_holdhigh` 64 units over our stand, nearer our stand than theirs), away from the enemies, favouring a spot within 400 units of a mate it saw, moving between spots | it sees the balance restored, or 10 s without a look | WIP, with the hold |
+| Hurt attacker in their base | -- | -- | (design: a way out without a fight, with the flag if close; else fight) | -- | not built |
+| Escaping carrier, safe | -- | -- | (design: evade, shoot only what blocks the way out, never turn back; re-armour after 3 s unseen at our base, 6 s mid-map) | -- | not built |
+
+Logs (testing): `ig_carrylog` (`igcarry`: a carrier's place, node, enemy, route time home, our flag's status),
+`ig_attacklog` (`igattack`: bots in the enemy base), `ig_holdlog` (`ighold`: spot lists per map and each new spot).
+
+- The capture dash, measured (2026-12-01, B3 step 2; libvar `ig_dash`, pushed with `ig_botarm`; ai_ig_carrier.c): a carrier with
+  our flag on its stand and within `ig_dashtime` (5) s of route from it, or in our base, ignores enemies (BotFindEnemy
+  false, out of the retreat node) and takes no item detours, straight home; ends on the capture, death or our flag
+  taken. Billy: a carrier that went in and started shooting instead of capping is the case it is for. Measured with
+  `ig_carrylog` (now with route time home and our flag's status) over 24 x 10 min q2ctf1: carriers in that window
+  captured 97 -> 96%, median 4.8 -> 4.3 s to the capture, time with an enemy in sight 36 -> 3%, in the retreat node
+  32 -> 2%; whole match captures 4.1 -> 4.5 /10 min, carry in a standoff 48 -> 33%, flag at home 67 -> 72% (none
+  sig.), stuck kills 4 and 2. Kept on Billy's call (the human thing to do).
+- Get in and get out, measured alone (2026-12-02, B3; libvar `ig_grabgo`, 0 -- built, off, not pushed): a bot sent for their flag
+  (get flag, attack their base) within `ig_grabtime` (4) s of route from their stand, their flag on it, ignores
+  enemies, items and arm-up errands (IG_GrabAndGo; with the dash, IG_IgnoreEnemies leaves the battle and nearby-item
+  nodes). Libvar `ig_attacklog` logs bots in the enemy base (`igattack`). q2ctf1, 24 x 10 min against the dash
+  build: visits to their base that took the flag 6 -> 29%, an enemy in sight there 82 -> 34% of the time; but flag
+  pickups 7.8 -> 12.1 /10 min, flag at home 72 -> 15%, carry in a standoff 33 -> 91%, carriers killed 3.4 -> 8.8
+  /10 min, pickups captured 57 -> 27%, returns by players 1.8 -> 4.8 (all sig.), captures 4.5 -> 3.5 (not sig.),
+  stuck kills 2 -> 10 (4 on the red base's ladder at 1120 -68). Both flags were nearly always out: it waits on the
+  standoff hold and the return squads (B5) before it can pay.
+- The standoff hold, measured: pending (24 x 10 min with get in and get out, against the dash build).
+
 ## IG-56: a bot's memory -- the framework (2026-12-01; step 2 of the CTF Bot Ideas doc's build order)
 
 The 2026-12-01 design (tasks, errands and memory, in the CTF Bot Ideas doc): one memory per bot, a framework
@@ -1269,23 +1307,6 @@ matches (10 bots, 10 min) came out the same, frame for frame, as before the move
   (ai_ig_mem.c IG_MemSee; ai_main.c before BotDeathmatchAI). Readers: IG_MemSeenCount (by type, age, in our base),
   IG_MemLastSeen; IG_InOurBase = within `ig_basetime` (4) s of route from our flag stand. `ig_seelog 1`: `igsee`
   lines. Changes nothing on its own: 12 seeded q2ctf1 matches identical with it on; server time +2.5%.
-- The capture dash (2026-12-01, B3 step 2; libvar `ig_dash`, pushed with `ig_botarm`; ai_ig_carrier.c): a carrier with
-  our flag on its stand and within `ig_dashtime` (5) s of route from it, or in our base, ignores enemies (BotFindEnemy
-  false, out of the retreat node) and takes no item detours, straight home; ends on the capture, death or our flag
-  taken. Billy: a carrier that went in and started shooting instead of capping is the case it is for. Measured with
-  `ig_carrylog` (now with route time home and our flag's status) over 24 x 10 min q2ctf1: carriers in that window
-  captured 97 -> 96%, median 4.8 -> 4.3 s to the capture, time with an enemy in sight 36 -> 3%, in the retreat node
-  32 -> 2%; whole match captures 4.1 -> 4.5 /10 min, carry in a standoff 48 -> 33%, flag at home 67 -> 72% (none
-  sig.), stuck kills 4 and 2. Kept on Billy's call (the human thing to do).
-- Get in and get out (2026-12-02, B3; libvar `ig_grabgo`, 0 -- built, off, not pushed): a bot sent for their flag
-  (get flag, attack their base) within `ig_grabtime` (4) s of route from their stand, their flag on it, ignores
-  enemies, items and arm-up errands (IG_GrabAndGo; with the dash, IG_IgnoreEnemies leaves the battle and nearby-item
-  nodes). Libvar `ig_attacklog` logs bots in the enemy base (`igattack`). q2ctf1, 24 x 10 min against the dash
-  build: visits to their base that took the flag 6 -> 29%, an enemy in sight there 82 -> 34% of the time; but flag
-  pickups 7.8 -> 12.1 /10 min, flag at home 72 -> 15%, carry in a standoff 33 -> 91%, carriers killed 3.4 -> 8.8
-  /10 min, pickups captured 57 -> 27%, returns by players 1.8 -> 4.8 (all sig.), captures 4.5 -> 3.5 (not sig.),
-  stuck kills 2 -> 10 (4 on the red base's ladder at 1120 -68). Both flags were nearly always out: it waits on the
-  standoff hold and the return squads (B5) before it can pay.
 
 ## IG-55: `ig_chasebrain` -- a bot's brain status for chase cameras (testing, 2026-11-30)
 
