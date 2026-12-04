@@ -10,7 +10,8 @@ of the License, or (at your option) any later version.
 // themselves; a human's is read from where it plays (brain libvar
 // ig_rolehuman), or chosen here: the CTF main menu's "My Role" row opens a page
 // with Auto (read from play), Defence, Midfield and Offence, and the console
-// command `role [auto|defence|midfield|offence]` does the same (bindable).
+// command `role [auto|defence|midfield|offence]` does the same (bindable);
+// `rolemenu` opens the page, `menu` the CTF main menu while on a team.
 // The choices go to the brain as one libvar, `ig_rolepicks`: a digit per
 // client slot, 0 auto, 1 defence, 2 middle, 3 offence; the bots fill the roles
 // the humans leave.  A choice lasts until the player changes it or leaves.
@@ -109,6 +110,7 @@ static void IG_RoleMenuShow(edict_t *ent)
         page[3 + k].SelectFunc = pick[k];
     }
     Q_snprintf(text[8], sizeof(text[0]), "Console: role <name>");
+    Q_snprintf(text[11], sizeof(text[0]), "TAB or ESC to close");
     Q_snprintf(text[10], sizeof(text[0]), "Return to Main Menu");
     page[10].SelectFunc = CTFReturnToMain;
     cur = 3 + ig_rolepick[c];
@@ -143,6 +145,22 @@ bool IG_RoleCommand(edict_t *ent, const char *cmd)
     const char *a;
     int c = IG_RoleSlot(ent);
 
+    // `rolemenu`: the My Role page; `menu`: the CTF main menu while on a team
+    // (Threewave's `inven` opens it only before joining, then shows the
+    // inventory, so the My Role row had no way in during play)
+    if (IG_RoleMenuOn() && c >= 0 && ent->client && ent->client->resp.ctf_team >= CTF_TEAM1) {
+        if (!Q_stricmp(cmd, "rolemenu")) {
+            IG_RoleMenuShow(ent);
+            return true;
+        }
+        if (!Q_stricmp(cmd, "menu")) {
+            if (G_MenuActive(ent))
+                G_MenuClose(ent);
+            else
+                CTFOpenJoinMenu(ent);
+            return true;
+        }
+    }
     if (Q_stricmp(cmd, "role"))
         return false;
     if (!IG_RoleMenuOn() || c < 0) {

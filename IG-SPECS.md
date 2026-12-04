@@ -1269,7 +1269,8 @@ when a reading changes). `ig_rolehumanlog 1` logs readings (`igrolehuman`), 2 th
 - Tried first: shares of time in our base / their base -- an attacker read as middle (most of its time is the run).
 - **Chosen** (game cvar `ig_botrolemenu`, off; ig_role.c): on a team, the CTF main menu's empty row above Join
   Red reads "My Role: <role>" and opens a page with Auto (the reading above), Defence, Midfield and Offence; the
-  console command `role auto|defence|midfield|offence` (bindable) does the same. A choice wins over the reading and
+  console command `role auto|defence|midfield|offence` (bindable) does the same; `rolemenu` opens the page and
+  `menu` the main menu while on a team (Threewave's `inven` opens it only before joining). A choice wins over the reading and
   lasts until changed or the player leaves. The game sends the choices as one libvar, `ig_rolepicks` (a digit per
   client slot: 0 auto, 1 defence, 2 middle, 3 offence). Checked with a stand-in chosen as Offence: its team's 4 bots
   went 1/1/2 instead of 1/1/3. Off, the row stays empty, as upstream.

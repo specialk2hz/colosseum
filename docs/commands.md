@@ -2,7 +2,7 @@
 
 Every client and server command Colosseum accepts, what it does, which ruleset it belongs to, and whether it is server-only.
 
-Generated from `tools/counts.py --list commands` and annotated. **The counts accrue by layer**, in the order the donors were merged; `tools/counts.py` measures the finished tree, so what it prints today is the last of them: **111** (106 upstream plus the fork's `sv igstats`, `mapvote`, `captimes`, `ig_status` and `role`).
+Generated from `tools/counts.py --list commands` and annotated. **The counts accrue by layer**, in the order the donors were merged; `tools/counts.py` measures the finished tree, so what it prints today is the last of them: **112** (106 upstream plus the fork's `sv igstats`, `mapvote`, `captimes`, `ig_status`, `role` and `rolemenu`).
 
 ## Inherited from baseq2
 
@@ -28,7 +28,7 @@ tools/counts.py --list commands
 | `team` | join red, blue or neither |
 | `id` | toggle the player-id display (on by default) |
 | `mapvote [n]` | during the end-of-match vote (IG-22): vote for option n, or reopen the vote menu |
-| `role` | CTF with `ig_botrolemenu 1` (IG-62): `role auto\|defence\|midfield\|offence` chooses the player's role (the bots take the rest); no argument prints it |
+| `role` | CTF with `ig_botrolemenu 1` (IG-62): `role auto\|defence\|midfield\|offence` chooses the player's role (the bots take the rest); no argument prints it; `rolemenu` opens the My Role page and `menu` the CTF main menu while on a team |
 | `captimes` | CTF with `ig_captimes 1` (IG-52): the map's fastest captures, players and the best bot |
 | `ig_status` | Quake III bots only, with `ig_chasebrain 1`: the brain's status line for chase cameras; ignored from people |
 | `yes` / `no` | vote in an election |
