@@ -103,6 +103,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 57 | brain libvars `ig_dash` (on, with `ig_botarm`), `ig_grabgo` + `ig_grabgate`, `ig_hold`, `ig_returns`, `ig_roles` | B3/B5 stances and CTF roles: the capture dash; get in and get out, gated; the standoff (roam, hold, overrun); returning our flag (dropped, hunt, search); roles by share with a roaming midfielder | brain | dash on 27913; the rest a package on 27914 for Billy | package vs today, 48 x 10 min: captures 3.9 -> 5.7 /10 min, frags +19% (sig.) |
 | 58 | brain libvars `ig_rolejobs` (off), `ig_armreach` + `ig_armreachdefend`; diagnostics `ig_armerrlog`, `ig_deflog` | role jobs (midfielder escorts and cuts off, attackers return in a standoff); the arm-up's reach limit, defenders exempt in our base; tried and removed: the unarmed retreat, fighting with regular guns, the defender's leash | brain | reach limit and role jobs on 27914 | head to head, 96 x 10 min each: reach limit returns 4.1 vs 3.2 a match, carriers lost 3.6 vs 4.8; role jobs on top captures 4.1 vs 2.7 (sig.) |
 | 59 | brain libvar `ig_plandropceilonly` (on) | the ceiling over a drop offered on a real drop only: bots grappled straight up in hallways for no reason | movement | built (brain 7dcf144) | q2ctf1, 4 x 10 min: straight-up hooks off water/ladder routes 363 -> 198, water hooks level; 24 x 10 min: speed level, carriers 334 -> 347 u/s (sig.) |
+| 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defence: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1250,6 +1251,31 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-60: B4 -- guard spots and pre-fire at our stand (2026-12-04; brain libvars, ai_ig_guard.c)
+
+The stock defender walked onto our flag, wandered off it 3-6 s and came back: it stood where attackers arrive.
+- **Guard spots** (`ig_guard`, off): while our flag is on its stand, a defender holds one of `ig_guardspots` (4) spots
+  in our base that see the stand and as much as they can of the ways in, picked at map load, and moves to another
+  every `ig_guardtime` (10) s, give or take 30%; at a spot it watches the stand, now and then a way in. Ways in =
+  areas `ig_guardringlo..hi` (1.5..3.5) s of route from our stand on the side attackers come from; candidates =
+  dry areas in our base `ig_guardmin..max` (150..900) units from the stand that see it; score = share of the ways
+  in seen, up to 40 for height over the stand, less for distance from `ig_guardbest` (450). `ig_guardlog 1` prints
+  them (q2ctf1 red: a ledge 113 units over the stand and three floor spots 400-500 out, each seeing 60-70% of the
+  ways in). Defenders near our flag 52 -> 56% (4 matches). Head to head (48): 3.08 vs 3.56 captures, won 20 lost 25;
+  closer spots, longer holds (`ig_guardtime 20 ig_guardbest 300 ig_guardmax 600`): 3.60 vs 3.42, won 20 lost 21 --
+  even. Kept off; a more human-looking defender at no cost, Billy to decide.
+- **Pre-fire** (`ig_prefire`, off; Billy, 2026-12-04: a tactic of his in competitive play -- the flag is the one
+  place an attacker must reach): while our flag is on its stand, a bot in our base (not a carrier) that sees the
+  stand and an enemy coming for it (within `ig_prefirerange` 700 units, closing at `ig_prefirespeed` 150 u/s or
+  more): with the rocket launcher aims at the foot of the stand and fires when the rocket's flight time matches the
+  enemy's time to the stand (`ig_prefirelate` 0.35 s early to `ig_prefireearly` 0.25 s late), holding its aim
+  there up to 1.5 s before; with the railgun holds its aim on the stand while the enemy is up to 1.5 s out, then
+  shoots it as it arrives. Aim at the fixed point counts 0.2 more accurate. `ig_prefirelog 1` logs each.
+  About 2-3 times a match on q2ctf1 (an ability, not meant to be common). Head to head (48): 3.96 vs 3.04
+  captures, returns 3.67 vs 3.40, won 25 lost 20 (ns); with guard spots: 3.58 vs 3.06, won 23 lost 21 (ns).
+  On 27914 since 2026-12-04. Not built: firing at the stand blind, from where enemies were last seen.
+- One-team switches: `ig_guardteam`, `ig_prefireteam`.
 
 ## IG-59: no straight-up ceiling hooks in hallways (2026-12-03; brain libvar `ig_plandropceilonly`, ai_ig_plan.c)
 
