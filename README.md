@@ -459,6 +459,7 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 | `ig_botlibvars "ig_rolejobs 1"` | CTF role jobs (with `ig_roles`): the midfielder escorts our carrier home and cuts off the enemy carrier while our flag is taken and theirs home; attackers return our flag in a standoff and wait in their base while our carrier runs home | 58 |
 | `ig_botlibvars "ig_prefire 1"` | CTF: a bot in our base that sees an enemy coming for our flag times rockets to land on the stand as it gets there, or holds the railgun on the stand | 60 |
 | `ig_botlibvars "ig_guard 1"` | CTF: defenders hold guard spots that see our stand and the ways in, picked at map load, moving between them, instead of pacing on the flag | 60 |
+| `ig_botlibvars "ig_rolehuman 1"` | CTF roles: a human's role (defence, middle, offence) is read from where it plays, and the bots fill the rest | 62 |
 | `ig_botlibvars "ig_fcchase 1"` | CTF: a bot with a power weapon whose enemy carries our flag runs after it at near its speed, aiming and firing, with no item detours | 61 |
 | `hook_type lmctf`, `ig_hookvote "osp lmctf"` | Hook styles: LMCTF 6.0's hook (800 u/s, gravity while pulled, glide-in, no sky, its model, cable and sounds) beside OSP's; the vote menu's hook row picks Disabled / OSP / LMCTF. Bots use it too (they get the live hook speeds; within 13 u/s of what LMCTF's speed allows). Needs lmctf-hook.pak in the gamedir | 34 |
 | `ig_drill` | Testing aid: one bot drills every hook-climb route (or one, over and over) and logs each try | 37 |

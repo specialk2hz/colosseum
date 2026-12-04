@@ -105,6 +105,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 59 | brain libvar `ig_plandropceilonly` (on) | the ceiling over a drop offered on a real drop only: bots grappled straight up in hallways for no reason | movement | built (brain 7dcf144) | q2ctf1, 4 x 10 min: straight-up hooks off water/ladder routes 363 -> 198, water hooks level; 24 x 10 min: speed level, carriers 334 -> 347 u/s (sig.) |
 | 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defence: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
 | 61 | brain libvar `ig_fcchase` (off); diagnostic `ig_chaselog` | chasing the enemy carrier: an armed bot runs after it at near its speed, aiming and firing, no item detours | brain | on 27914 | head to head, 96 x 10 min: returns 4.45 vs 3.68, enemy carriers lost 5.0 vs 4.2 (sig.), captures 3.8 vs 3.2 (ns) |
+| 62 | brain libvar `ig_rolehuman` (off) | humans in the CTF roles: a human's role is read from where it plays; the bots fill the rest | brain | on 27914 | stand-in read right 60-80% of the time |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1252,6 +1253,21 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-62: humans in the CTF roles (2026-12-04; brain libvar `ig_rolehuman`, ai_ig_roles.c)
+
+Billy: the roles (IG-57) went round the bots as if a human were not there -- with him defending, red had two
+defenders. Once a second each human's place between our stand (0) and theirs (1) by route (carrying their flag = 1)
+is averaged over about the last minute (`ig_rolehumanwindow` 60 s): `ig_rolehumandef` (0.3) or under = defence,
+`ig_rolehumanoff` (0.55) or over = offence, else the middle; a new reading must hold `ig_rolehumanhold` (15) s, and
+none is made in the first 20 s. The humans' roles come off the team's role counts; the bots fill the rest (recounted
+when a reading changes). `ig_rolehumanlog 1` logs readings (`igrolehuman`), 2 the running average too.
+- Bench stand-in: `ig_rolestandin <client + 1>` treats that bot as a human, its role pinned to `ig_rolestandinrole`
+  (1 defend, 2 middle, 3 attack). q2ctf1, 2 matches each, share of the match read right: defence 81%, offence 66%,
+  middle 61% (misses mostly read as middle: pinned bots chase, return and hunt across the map). With the stand-in read
+  as defender, its team's 4 bots went 0 defend / 1 middle / 3 attack, and back to 1/0/3 when it read as middle.
+- Tried first: shares of time in our base / their base -- an attacker read as middle (most of its time is the run).
+- Next: a Team submenu to choose one's role (overrides the reading), then orders to bots (B9).
 
 ## IG-61: chasing the enemy carrier (2026-12-04; brain libvar `ig_fcchase`, ai_ig_fcchase.c)
 
