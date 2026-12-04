@@ -101,6 +101,8 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 55 | `ig_chasebrain` (testing) | a chased bot's brain status under the chase line: task > doing, route step, planner move, armed and weapon; sent by the brain as the bot's `ig_status` command | mod | testing switch, on on 27913 | -- |
 | 56 | bot memory (framework) | each bot's memory: needs, the errand queue, this life's choices; item and enemy sections for later entries; `ig_memlog` logs it | brain | built, no behaviour change (12 seeded matches the same) | -- |
 | 57 | brain libvars `ig_dash` (on, with `ig_botarm`), `ig_grabgo` + `ig_grabgate`, `ig_hold`, `ig_returns`, `ig_roles` | B3/B5 stances and CTF roles: the capture dash; get in and get out, gated; the standoff (roam, hold, overrun); returning our flag (dropped, hunt, search); roles by share with a roaming midfielder | brain | dash on 27913; the rest a package on 27914 for Billy | package vs today, 48 x 10 min: captures 3.9 -> 5.7 /10 min, frags +19% (sig.) |
+| 58 | brain libvars `ig_rolejobs` (off), `ig_armreach` + `ig_armreachdefend`; diagnostics `ig_armerrlog`, `ig_deflog` | role jobs (midfielder escorts and cuts off, attackers return in a standoff); the arm-up's reach limit, defenders exempt in our base; tried and removed: the unarmed retreat, fighting with regular guns | brain | reach limit on 27914 for Billy; role jobs off (even) | head to head, 96 x 10 min: returns 4.1 vs 3.2 a match, carriers lost 3.6 vs 4.8 (sig.), captures level |
+| 59 | brain libvar `ig_plandropceilonly` (on) | the ceiling over a drop offered on a real drop only: bots grappled straight up in hallways for no reason | movement | built (brain 7dcf144) | q2ctf1, 4 x 10 min: straight-up hooks off water/ladder routes 363 -> 198, water hooks level; 24 x 10 min: speed level, carriers 334 -> 347 u/s (sig.) |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1248,6 +1250,53 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-59: no straight-up ceiling hooks in hallways (2026-12-03; brain libvar `ig_plandropceilonly`, ai_ig_plan.c)
+
+Billy, 27914: in q2ctf1's hallways bots grappled the ceiling straight up for no reason and hung a second. The
+planner's drop anchors (IGX_DropAnchors, the grapple-down) include two ceiling anchors, 50 and 70 degrees up, for
+the bot that fancies the ceiling off a drop (`ig_plandropceilchance`); they were offered every think, drop or not,
+at the route class's cheap hook price (`ig_planroutemul` 0.5). Now only on a drop (`ig_plandropceilonly 1`: the
+hook-only modes, whose caller found the drop, or a drop sequence). Found with `ig_plandebug 2`'s fire line, which now
+also carries the planner's hook-only mode, the route's travel type and the source line that tried the anchor.
+- q2ctf1, 4 x 10 min: straight-up hooks (over 63 degrees) off water and ladder routes 363 -> 198; on them 286 -> 286;
+  water and ladder hooks 1302 -> 1286. 24 x 10 min: units/s 292.6 -> 291.6 (ns), carriers 334 -> 347 u/s, frags/min
+  0.75 -> 0.80, hooks/min 14.6 -> 13.8 (sig.).
+- Left: most straight-up hooks remaining are on water routes (route points, the water fan, the pool exit) -- by
+  design. Tried and reverted: route-point hooks on dry ground only with the water within 300 units of route
+  (`ig_planwetnear`): 198 -> 182, water hooks -6%.
+- Seen once in 12 matches, not reproduced: a bot at (-289 806 -45) re-firing the same hook 11 times without moving.
+
+## IG-58: role jobs, the arm-up's time and the reach limit (2026-12-02/04; brain, ai_ig_roles.c, ai_ig_arm.c)
+
+Billy, 27914: too few bots went after our flag (blue in a standoff: the carrier, the defender, the midfielder, an
+escort and one returner). Measured on q2ctf1 (10 bots, 10 min a match); "head to head": one team with the change,
+sides swapped, captures and the rest per match, 95% intervals by bootstrap.
+- **Role jobs** (`ig_rolejobs`, off; Billy's plan): the defender and our carrier hold our base; the midfielder escorts
+  our carrier home and, our flag taken with theirs home, cuts the enemy carrier off (a spot on its route it reaches
+  first; else the hunt, then the search); attackers keep going for their flag while it is home, return in a
+  standoff and wait in their base while our carrier runs home (`ig_rolewait`). 24 matches against the package:
+  captures 5.0 -> 6.0 /10 min, carriers 321 -> 338 u/s, flag at home 28 -> 39% (sig.); head to head (48): even,
+  2.85 vs 2.62 captures. Attackers turning back to chase instead (`ig_rolechase`): lost 2.54 vs 4.52 (sig.).
+- **Why:** bots spent ~77% of their time on arm-up errands, in every role (attackers 83%, returners 80%, defenders
+  80%, midfielders 75%; `ig_armerrlog 1` logs each errand item's end and each spell's). 43% of that time went on
+  trips that ran out their 10 s, half to items over 10 s away when chosen, half close but held up by fights (over
+  half their thinks fighting or retreating, 0.4 s of route a second).
+- **The reach limit** (`ig_armreach` s of route; 6 on 27914, 0 = off): re-arm items only that near (the railgun
+  keeps its own limit); none in reach, the bot goes on with its task and looks again in `ig_armreachwait` (4) s.
+  Errand time 4600 -> 3900 bot-s a match; head to head (96): returns 4.11 vs 3.15, carriers lost 3.55 vs 4.76 (sig.),
+  captures 3.00 vs 2.85, won 47 lost 36 drawn 13.
+- **Defenders exempt** (`ig_armreachdefend 1`): with the limit alone the defender gave up re-arming, stayed unarmed
+  (48 -> 67% of the time) and retreated out of the base (within 800 units of our flag 54 -> 34%; `ig_deflog 1` logs
+  where it is each second). Exempting its in-base items: 51%, flag unguarded 30 -> 23%; head to head against the
+  limit alone (48): level. Why defenders leave at all: the stock retreat drops the task for any item on the map,
+  nearby-item detours (400 units for defenders) chain, and the stock defend-away wander after touching the flag.
+- **Tried and removed** (code in work/old/retreat-and-regular-guns-2026-12-04.patch): an unarmed retreat to a power
+  weapon within 2 s, else the nearer of a power weapon and our flag room -- defenders near the flag 53 -> 63%, but
+  lost head to head (96): captures 2.07 vs 4.26, won 24 lost 64; fighting with any regular gun instead of backing
+  off -- lost (96): 2.74 vs 3.09, won 33 lost 49; only within 300 units -- 2.92 vs 3.62, won 21 lost 23 (48). Bots
+  hold a regular gun without a power weapon ~29% of the time; backing off and re-arming still wins.
+- One-team switches for head-to-head benches: `ig_jobsteam`, `ig_chaseteam`, `ig_armreachteam`, `ig_reachdefteam`.
 
 ## IG-57: B3 -- the stances: capture dash, get in and get out, standoff hold (2026-12-01/02; brain libvars, ai_ig_carrier.c)
 
