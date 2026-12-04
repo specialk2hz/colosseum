@@ -1,0 +1,168 @@
+/*
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+*/
+// src/ig/ig_role.c -- a human's CTF role, chosen (IG-62; cvar ig_botrolemenu, off).
+//
+// The Q3 bots split each team's roles (defence, middle, offence) among
+// themselves; a human's is read from where it plays (brain libvar
+// ig_rolehuman), or chosen here: the CTF main menu's "My Role" row opens a page
+// with Auto (read from play), Defence, Midfield and Offence, and the console
+// command `role [auto|defence|midfield|offence]` does the same (bindable).
+// The choices go to the brain as one libvar, `ig_rolepicks`: a digit per
+// client slot, 0 auto, 1 defence, 2 middle, 3 offence; the bots fill the roles
+// the humans leave.  A choice lasts until the player changes it or leaves.
+
+#include "g_local.h"
+#include "ig/ig.h"
+#include "ctf/p_menu.h"
+#include "bot/bl_main.h"
+
+static int ig_rolepick[MAX_CLIENTS];
+
+static const char *const ig_rolenames[4] = { "Auto", "Defence", "Midfield", "Offence" };
+
+bool IG_RoleMenuOn(void)
+{
+    return G_Ruleset() == RULESET_CTF && gi.cvar("ig_botrolemenu", "0", 0)->value != 0;
+}
+
+static int IG_RoleSlot(edict_t *ent)
+{
+    int c = ent ? (int)(ent - g_edicts) - 1 : -1;
+
+    return c >= 0 && c < MAX_CLIENTS && c < game.maxclients ? c : -1;
+}
+
+// ClientDisconnect: the slot's next player starts on Auto
+void IG_RolePickClear(edict_t *ent)
+{
+    int c = IG_RoleSlot(ent);
+
+    if (c >= 0)
+        ig_rolepick[c] = 0;
+}
+
+static void IG_RoleSet(edict_t *ent, int role)
+{
+    int c = IG_RoleSlot(ent);
+
+    if (c < 0)
+        return;
+    ig_rolepick[c] = role;
+    if (role)
+        gi.cprintf(ent, PRINT_HIGH, "Your role: %s. The bots take the other roles.\n", ig_rolenames[role]);
+    else
+        gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots read it from where you play.\n");
+}
+
+// IG_BotLibVars: the choices, as one digit per client slot
+void IG_RolePicksLibVar(struct bot_library_s *lib)
+{
+    static char last[MAX_CLIENTS + 1] = "";
+    char s[MAX_CLIENTS + 1];
+    int i, n = game.maxclients < MAX_CLIENTS ? game.maxclients : MAX_CLIENTS;
+
+    for (i = 0; i < n; i++)
+        s[i] = IG_RoleMenuOn() ? '0' + ig_rolepick[i] : '0';
+    s[n] = 0;
+    if (!strcmp(s, last) && level.framenum % 10)
+        return;
+    lib->funcs.BotLibVarSet("ig_rolepicks", s);
+    Q_strlcpy(last, s, sizeof(last));
+}
+
+void CTFReturnToMain(edict_t *ent, ctf_pmenuhnd_t *p);
+static void IG_RoleMenuShow(edict_t *ent);
+
+static void IG_RolePickAuto(edict_t *ent, ctf_pmenuhnd_t *p) { IG_RoleSet(ent, 0); IG_RoleMenuShow(ent); }
+static void IG_RolePickDef(edict_t *ent, ctf_pmenuhnd_t *p) { IG_RoleSet(ent, 1); IG_RoleMenuShow(ent); }
+static void IG_RolePickMid(edict_t *ent, ctf_pmenuhnd_t *p) { IG_RoleSet(ent, 2); IG_RoleMenuShow(ent); }
+static void IG_RolePickOff(edict_t *ent, ctf_pmenuhnd_t *p) { IG_RoleSet(ent, 3); IG_RoleMenuShow(ent); }
+
+#define IG_ROLE_ROWS 12
+
+static void IG_RoleMenuShow(edict_t *ent)
+{
+    static const ctf_SelectFunc_t pick[4] = { IG_RolePickAuto, IG_RolePickDef, IG_RolePickMid, IG_RolePickOff };
+    static const char *const what[4] = { "(read from play)", "(guard our flag)", "(the middle)", "(their flag)" };
+    static char text[IG_ROLE_ROWS][40];
+    ctf_pmenu_t page[IG_ROLE_ROWS];
+    int k, c = IG_RoleSlot(ent), cur;
+
+    ctf_PMenu_Close(ent);
+    if (c < 0)
+        return;
+    for (k = 0; k < IG_ROLE_ROWS; k++) {
+        text[k][0] = 0;
+        page[k].text = text[k];
+        page[k].align = CTF_PMENU_ALIGN_LEFT;
+        page[k].SelectFunc = NULL;
+    }
+    Q_snprintf(text[0], sizeof(text[0]), "*My Role");
+    Q_snprintf(text[1], sizeof(text[1]), "The bots take the rest");
+    page[0].align = page[1].align = CTF_PMENU_ALIGN_CENTER;
+    for (k = 0; k < 4; k++) {
+        Q_snprintf(text[3 + k], sizeof(text[0]), "%s %-9s%s", ig_rolepick[c] == k ? ">" : " ", ig_rolenames[k], what[k]);
+        page[3 + k].SelectFunc = pick[k];
+    }
+    Q_snprintf(text[8], sizeof(text[0]), "Console: role <name>");
+    Q_snprintf(text[10], sizeof(text[0]), "Return to Main Menu");
+    page[10].SelectFunc = CTFReturnToMain;
+    cur = 3 + ig_rolepick[c];
+    ctf_PMenu_Open(ent, page, cur, IG_ROLE_ROWS, NULL);   // copies the rows
+}
+
+void IG_RoleMenu(edict_t *ent, ctf_pmenuhnd_t *p)
+{
+    IG_RoleMenuShow(ent);
+}
+
+// CTFUpdateJoinMenu: the "My Role" row (Threewave's empty row above Join Red),
+// for a player on a team while the menu is on; empty otherwise, as upstream
+void IG_RoleMenuRow(edict_t *ent, ctf_pmenu_t *row)
+{
+    static char text[40];
+    int c = IG_RoleSlot(ent);
+
+    row->text = NULL;
+    row->SelectFunc = NULL;
+    row->align = CTF_PMENU_ALIGN_LEFT;
+    if (!IG_RoleMenuOn() || c < 0 || !ent->client || ent->client->resp.ctf_team < CTF_TEAM1)
+        return;
+    Q_snprintf(text, sizeof(text), "My Role: %s", ig_rolenames[ig_rolepick[c]]);
+    row->text = text;
+    row->SelectFunc = IG_RoleMenu;
+}
+
+// `role [auto|defence|midfield|offence]`
+bool IG_RoleCommand(edict_t *ent, const char *cmd)
+{
+    const char *a;
+    int c = IG_RoleSlot(ent);
+
+    if (Q_stricmp(cmd, "role"))
+        return false;
+    if (!IG_RoleMenuOn() || c < 0) {
+        gi.cprintf(ent, PRINT_HIGH, "Choosing a role is off.\n");
+        return true;
+    }
+    a = gi.argv(1);
+    if (!*a) {
+        gi.cprintf(ent, PRINT_HIGH, "Your role: %s. Usage: role auto | defence | midfield | offence\n", ig_rolenames[ig_rolepick[c]]);
+        return true;
+    }
+    if (!Q_stricmp(a, "auto") || !Q_stricmp(a, "a"))
+        IG_RoleSet(ent, 0);
+    else if (!Q_strncasecmp(a, "def", 3) || !Q_stricmp(a, "d"))
+        IG_RoleSet(ent, 1);
+    else if (!Q_strncasecmp(a, "mid", 3) || !Q_stricmp(a, "m"))
+        IG_RoleSet(ent, 2);
+    else if (!Q_strncasecmp(a, "off", 3) || !Q_strncasecmp(a, "att", 3) || !Q_stricmp(a, "o"))
+        IG_RoleSet(ent, 3);
+    else
+        gi.cprintf(ent, PRINT_HIGH, "Usage: role auto | defence | midfield | offence\n");
+    return true;
+}

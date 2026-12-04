@@ -3443,6 +3443,7 @@ static const int jmenu_match = 3;
 static const int jmenu_red = 5;
 static const int jmenu_blue = 7;
 static const int jmenu_chase = 9;
+static const int jmenu_myrole = 4;     // IG: IG-62 My Role, in Threewave's empty row above Join Red
 static const int jmenu_reqmatch = 12;   // IG: IG-52 one row down, Fastest Captures sits under Chase Camera
 
 ctf_pmenu_t joinmenu[] = {
@@ -3618,6 +3619,7 @@ int CTFUpdateJoinMenu(edict_t *ent)
         joinmenu[jmenu_chase].text = "Chase Camera";
 
     SetLevelName(joinmenu + jmenu_level);
+    IG_RoleMenuRow(ent, joinmenu + jmenu_myrole);   // IG: IG-62
 
     num1 = num2 = 0;
     for (i = 0; i < game.maxclients; i++) {

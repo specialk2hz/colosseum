@@ -50,6 +50,7 @@ void IG_BotLibVars(struct bot_library_s *lib)
     // map knowledge: gap jumps, fair roam goals, and pad routes with the hook.
     // Each folded behaviour keeps its brain libvar as a kill switch: they are
     // pushed here, and ig_botlibvars, pushed last, wins ("ig_strafeplan 0").
+    IG_RolePicksLibVar(lib);   // IG-62: the humans' chosen CTF roles
     plan = gi.cvar("ig_botplan", "0", 0)->value != 0;
     nav = gi.cvar("ig_botnav", "0", 0)->value != 0;
 

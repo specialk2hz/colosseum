@@ -42,6 +42,15 @@ void IG_CapTimesIntermission(void);
 struct ctf_pmenuhnd_s;
 void IG_CapTimeVoid(edict_t *player);
 void IG_CapTimesMenu(edict_t *ent, struct ctf_pmenuhnd_s *p);
+// IG-62: a human's CTF role, chosen (ig_role.c, ig_botrolemenu)
+struct bot_library_s;
+bool IG_RoleMenuOn(void);
+void IG_RolePickClear(edict_t *ent);
+void IG_RolePicksLibVar(struct bot_library_s *lib);
+void IG_RoleMenu(edict_t *ent, struct ctf_pmenuhnd_s *p);
+struct ctf_pmenu_s;
+void IG_RoleMenuRow(edict_t *ent, struct ctf_pmenu_s *row);
+bool IG_RoleCommand(edict_t *ent, const char *cmd);
 void IG_StatsPush(edict_t *other);
 
 // IG-6: the Q3 bots' hook (ig_bot.c).  bot_library_t is bot/bl_main.h's.

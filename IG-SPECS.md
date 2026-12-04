@@ -1267,7 +1267,13 @@ when a reading changes). `ig_rolehumanlog 1` logs readings (`igrolehuman`), 2 th
   middle 61% (misses mostly read as middle: pinned bots chase, return and hunt across the map). With the stand-in read
   as defender, its team's 4 bots went 0 defend / 1 middle / 3 attack, and back to 1/0/3 when it read as middle.
 - Tried first: shares of time in our base / their base -- an attacker read as middle (most of its time is the run).
-- Next: a Team submenu to choose one's role (overrides the reading), then orders to bots (B9).
+- **Chosen** (game cvar `ig_botrolemenu`, off; ig_role.c): on a team, the CTF main menu's empty row above Join
+  Red reads "My Role: <role>" and opens a page with Auto (the reading above), Defence, Midfield and Offence; the
+  console command `role auto|defence|midfield|offence` (bindable) does the same. A choice wins over the reading and
+  lasts until changed or the player leaves. The game sends the choices as one libvar, `ig_rolepicks` (a digit per
+  client slot: 0 auto, 1 defence, 2 middle, 3 offence). Checked with a stand-in chosen as Offence: its team's 4 bots
+  went 1/1/2 instead of 1/1/3. Off, the row stays empty, as upstream.
+- Next: orders to bots (B9) through Quake III's team-chat commands.
 
 ## IG-61: chasing the enemy carrier (2026-12-04; brain libvar `ig_fcchase`, ai_ig_fcchase.c)
 

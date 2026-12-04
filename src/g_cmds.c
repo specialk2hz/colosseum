@@ -1517,6 +1517,8 @@ void ClientCommand(edict_t *ent)
 
     if (IG_BrainStatusCommand(ent, cmd))  // IG: ig_chasebrain, a bot brain's status line
         return;
+    if (IG_RoleCommand(ent, cmd))   // IG: IG-62 `role`, a human's CTF role
+        return;
     if (IG_CapTimesCommand(ent, cmd))  // IG: IG-52 `captimes`, the map's fastest captures
         return;
     if (IG_EndVoteCommand(ent, cmd))   // IG: IG-22 end-of-match vote keys
