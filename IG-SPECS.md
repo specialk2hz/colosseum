@@ -104,6 +104,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 58 | brain libvars `ig_rolejobs` (off), `ig_armreach` + `ig_armreachdefend`; diagnostics `ig_armerrlog`, `ig_deflog` | role jobs (midfielder escorts and cuts off, attackers return in a standoff); the arm-up's reach limit, defenders exempt in our base; tried and removed: the unarmed retreat, fighting with regular guns, the defender's leash | brain | reach limit and role jobs on 27914 | head to head, 96 x 10 min each: reach limit returns 4.1 vs 3.2 a match, carriers lost 3.6 vs 4.8; role jobs on top captures 4.1 vs 2.7 (sig.) |
 | 59 | brain libvar `ig_plandropceilonly` (on) | the ceiling over a drop offered on a real drop only: bots grappled straight up in hallways for no reason | movement | built (brain 7dcf144) | q2ctf1, 4 x 10 min: straight-up hooks off water/ladder routes 363 -> 198, water hooks level; 24 x 10 min: speed level, carriers 334 -> 347 u/s (sig.) |
 | 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defence: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
+| 61 | brain libvar `ig_fcchase` (off); diagnostic `ig_chaselog` | chasing the enemy carrier: an armed bot runs after it at near its speed, aiming and firing, no item detours | brain | on 27914 | head to head, 96 x 10 min: returns 4.45 vs 3.68, enemy carriers lost 5.0 vs 4.2 (sig.), captures 3.8 vs 3.2 (ns) |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1251,6 +1252,25 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-61: chasing the enemy carrier (2026-12-04; brain libvar `ig_fcchase`, ai_ig_fcchase.c)
+
+Billy, 27914: chasers were slower than the carrier they chased; a defender should keep up with it while shooting
+it, rockets led. `ig_chaselog 1` logs, once a second, each bot that sees the enemy carrying our flag within 2000
+units (`igchase <client> <s> <node> <speed> <carrier speed> <distance> <closing> <its enemy> <on the run>`).
+q2ctf1, 4 matches: those bots were going for an item 29% of the time, backing off (B2, no power weapon) 27%,
+fighting 23% -- strafing about at 268 u/s, the carrier running at 291 -- and elsewhere 17%.
+- **The chase run** (`ig_fcchase 1`): a bot with a power weapon (`ig_fcchasearmed 1`) whose enemy is the enemy
+  carrying our flag, farther than `ig_fcchaseclose` (250) units from it, runs after it through the retreat node --
+  the node that moves to a goal with the planner (strafe hops, slingshots) while it aims and fires; BotWantsToRetreat
+  yes, BotWantsToChase no, the goal the carrier -- with no item detours; closer, the stock fight. 318 u/s against
+  the carrier's 338. Head to head (96): returns 4.45 vs 3.68, enemy carriers lost 5.03 vs 4.23 (both sig.),
+  captures 3.78 vs 3.16 (ns), won 48 lost 38 drawn 10. On 27914 since 2026-12-04.
+- **Tried and dropped:** the run inside the fight node (toward the carrier, along its route home, with and without
+  the planner, looking ahead while reloading): 240-265 u/s, slower than the stock strafing (295) -- not found why;
+  lost 15-29 (48). Every bot chasing, armed or not: returns 4.5 vs 3.5, carriers killed 5.2 vs 4.0 (sig.), but won
+  19 lost 27. Defenders, midfielders and returners only (`ig_fcchaseroles 1`), armed or not: lost 17-26.
+- `ig_fcchaseteam 1/2`: one team only, for head-to-head benches.
 
 ## IG-60: B4 -- guard spots and pre-fire at our stand (2026-12-04; brain libvars, ai_ig_guard.c)
 
