@@ -1272,7 +1272,7 @@ when a reading changes). `ig_rolehumanlog 1` logs readings (`igrolehuman`), 2 th
   console command `role auto|defense|midfield|offense` (bindable) does the same; `rolemenu` opens the page and
   `menu` the main menu while on a team (Threewave's `inven` opens it only before joining).
   The reading is shown to the player: a bot on its team sends `ig_rolesaw <client> <role>` (on a change and every
-  5 s); `role`, the My Role row ("Auto (Defense)") and the page show it, and on Auto a change is printed. A choice wins over the reading and
+  5 s; the game takes its two numbers from gi.args(), since the brain's commands arrive as the name and one argument -- the first build read every reading as 0, "not yet"); `role`, the My Role row ("Auto (Defense)", "Auto (watching)" before the first reading) and the page show it, and on Auto a change is printed. A choice wins over the reading and
   lasts until changed or the player leaves. The game sends the choices as one libvar, `ig_rolepicks` (a digit per
   client slot: 0 auto, 1 defense, 2 middle, 3 offense). Checked with a stand-in chosen as Offense: its team's 4 bots
   went 1/1/2 instead of 1/1/3. Off, the row stays empty, as upstream.

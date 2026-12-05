@@ -24,6 +24,7 @@ of the License, or (at your option) any later version.
 static int ig_rolepick[MAX_CLIENTS];
 static int ig_roleread[MAX_CLIENTS];   // the bots' reading of the player (ig_rolesaw), 0 none yet
 static const char *IG_RoleReadName(int c);
+static void IG_RoleSayRead(edict_t *ent, int c);
 
 static const char *const ig_rolenames[4] = { "Auto", "Defense", "Midfield", "Offense" };
 
@@ -58,7 +59,7 @@ static void IG_RoleSet(edict_t *ent, int role)
     if (role)
         gi.cprintf(ent, PRINT_HIGH, "Your role: %s. The bots take the other roles.\n", ig_rolenames[role]);
     else
-        gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots read it from where you play (now: %s).\n", IG_RoleReadName(c));
+        IG_RoleSayRead(ent, c);
 }
 
 // IG_BotLibVars: the choices, as one digit per client slot
@@ -80,7 +81,16 @@ void IG_RolePicksLibVar(struct bot_library_s *lib)
 // "Defense" / "not yet": the bots' reading
 static const char *IG_RoleReadName(int c)
 {
-    return ig_roleread[c] >= 1 && ig_roleread[c] <= 3 ? ig_rolenames[ig_roleread[c]] : "not yet";
+    return ig_roleread[c] >= 1 && ig_roleread[c] <= 3 ? ig_rolenames[ig_roleread[c]] : "watching";
+}
+
+// `role` on Auto: what the bots think
+static void IG_RoleSayRead(edict_t *ent, int c)
+{
+    if (ig_roleread[c] >= 1 && ig_roleread[c] <= 3)
+        gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots think you're playing %s.\n", ig_rolenames[ig_roleread[c]]);
+    else
+        gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots are still watching how you play (about 20 s).\n");
 }
 
 void CTFReturnToMain(edict_t *ent, ctf_pmenuhnd_t *p);
@@ -115,7 +125,7 @@ static void IG_RoleMenuShow(edict_t *ent)
     page[0].align = page[1].align = CTF_PMENU_ALIGN_CENTER;
     for (k = 0; k < 4; k++) {
         if (k == 0)
-            Q_snprintf(text[3], sizeof(text[0]), "%s Auto     (read: %s)", ig_rolepick[c] == 0 ? ">" : " ", IG_RoleReadName(c));
+            Q_snprintf(text[3], sizeof(text[0]), "%s Auto (%s)", ig_rolepick[c] == 0 ? ">" : " ", IG_RoleReadName(c));
         else
             Q_snprintf(text[3 + k], sizeof(text[0]), "%s %-9s%s", ig_rolepick[c] == k ? ">" : " ", ig_rolenames[k], what[k]);
         page[3 + k].SelectFunc = pick[k];
@@ -162,12 +172,19 @@ bool IG_RoleCommand(edict_t *ent, const char *cmd)
     // `ig_rolesaw <client> <role>`: a Q3 bot reporting its brain's reading of a
     // human (ignored from people); on Auto the player hears of a change
     if (!Q_stricmp(cmd, "ig_rolesaw")) {
-        int h = atoi(gi.argv(1)), r = atoi(gi.argv(2));
+        int h = -1, r = -1;
+
+        // the brain's commands reach the game as the name and ONE argument
+        // (be_interface_q2.c's adapter): "0 1" is argv(1) whole, so gi.args()
+        if (sscanf(gi.args(), "%d %d", &h, &r) != 2)
+            return true;
 
         if (!ent || !(ent->flags & (FL_BOTCLIENT | FL_BOT)) || h < 0 || h >= MAX_CLIENTS || h >= game.maxclients || r < 0 || r > 3)
             return true;
         if (r != ig_roleread[h] && r && !ig_rolepick[h] && IG_RoleMenuOn() && g_edicts[h + 1].inuse && g_edicts[h + 1].client)
-            gi.cprintf(g_edicts + h + 1, PRINT_HIGH, "The bots now read you as: %s.\n", ig_rolenames[r]);
+            gi.cprintf(g_edicts + h + 1, PRINT_HIGH, "The bots think you're playing %s now.\n", ig_rolenames[r]);
+        if (r != ig_roleread[h])
+            gi.dprintf("igrolesaw %d %.1f %d\n", h, level.time, r);   // the reading, as the game got it
         ig_roleread[h] = r;
         return true;
     }
@@ -196,9 +213,9 @@ bool IG_RoleCommand(edict_t *ent, const char *cmd)
     a = gi.argv(1);
     if (!*a) {
         if (ig_rolepick[c])
-            gi.cprintf(ent, PRINT_HIGH, "Your role: %s (chosen). The bots read you as: %s.\n", ig_rolenames[ig_rolepick[c]], IG_RoleReadName(c));
+            gi.cprintf(ent, PRINT_HIGH, "Your role: %s (chosen).\n", ig_rolenames[ig_rolepick[c]]);
         else
-            gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots read you as: %s.\n", IG_RoleReadName(c));
+            IG_RoleSayRead(ent, c);
         gi.cprintf(ent, PRINT_HIGH, "Usage: role auto | defense | midfield | offense\n");
         return true;
     }
