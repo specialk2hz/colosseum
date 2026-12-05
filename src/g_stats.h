@@ -112,6 +112,8 @@ typedef enum {
 //
 // The `osp` column is all four OSP rulesets -- dm, dmpro, tdm and duel.
 //
+// IG: SID_IG_ROLE and SID_IG_SPEED are IG-64's HUD lines (src/ig/ig_hud.c), in ctf's two free slots below 32.
+//
 //     id                        kind    osp  ctf arena  sp
 #define STATSLOT_MAP(E) \
     E(SID_CHASE,                 SK_CS,  16,  -1,  -1,  16) \
@@ -154,6 +156,8 @@ typedef enum {
     E(SID_OSP_STATUS2,           SK_CS,  19,  -1,  -1,  -1) \
     E(SID_OSP_STATUS3,           SK_CS,  20,  -1,  -1,  -1) \
     E(SID_OSP_STATUS4,           SK_CS,  21,  -1,  -1,  -1) \
+    E(SID_IG_ROLE,               SK_CS,  -1,  16,  -1,  -1) \
+    E(SID_IG_SPEED,              SK_CS,  -1,  31,  -1,  -1) \
 
 #define STATSLOT_ENUM(id, kind, osp, ctf, arena, sp)    id,
 typedef enum {
@@ -187,7 +191,7 @@ int  G_GetStat(edict_t *ent, statslot_t id);
 // protocol extensions would break compatibility.
 #define MAX_STATUSBAR   1400
 
-typedef struct {
+typedef struct statusbar_s {   // IG: named, for ig.h's IG_HudBar
     char    data[MAX_STATUSBAR];
     int     len;
     bool    overflow;       // a whole item was dropped, never half of one

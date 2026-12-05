@@ -3480,6 +3480,7 @@ void ClientDisconnect(edict_t *ent)
     // tail of this function because tourney's arm below can return, and after
     // `inuse` rather than before it so the state pushed is the one that lasts.
     IG_RolePickClear(ent);   // IG: IG-62, the slot's next player starts on Auto
+    IG_HudClear(ent);        // IG: IG-64, the HUD lines back on for the slot's next player
     BotLib_ClientDisconnected(ent);
 
     // The half that needs the slot already free -- the recount, the

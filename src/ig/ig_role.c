@@ -78,6 +78,19 @@ void IG_RolePicksLibVar(struct bot_library_s *lib)
     Q_strlcpy(last, s, sizeof(last));
 }
 
+// IG-64: the HUD's role line for this player -- 0 none, 1..3 chosen (Defense, Midfield, Offense),
+// 4..6 Auto and the bots' reading, 7 Auto still watching
+int IG_RoleHudLine(edict_t *ent)
+{
+    int c = IG_RoleSlot(ent);
+
+    if (!IG_RoleMenuOn() || c < 0 || !ent->client || ent->client->resp.ctf_team < CTF_TEAM1)
+        return 0;
+    if (ig_rolepick[c])
+        return ig_rolepick[c];
+    return ig_roleread[c] >= 1 && ig_roleread[c] <= 3 ? 3 + ig_roleread[c] : 7;
+}
+
 // "Defense" / "not yet": the bots' reading
 static const char *IG_RoleReadName(int c)
 {

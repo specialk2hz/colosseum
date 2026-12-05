@@ -1358,6 +1358,8 @@ void SetCTFStats(edict_t *ent)
         G_SetStat(ent, SID_CTF_ID_VIEW, 0);
         G_SetStat(ent, SID_CTF_ID_VIEW_COLOR, 0);
     }
+
+    IG_HudStats(ent);   // IG: IG-64 the role and speed lines (ig_hud)
 }
 
 /*------------------------------------------------------------------------*/

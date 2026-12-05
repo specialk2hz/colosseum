@@ -459,6 +459,7 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 | `ig_botlibvars "ig_rolejobs 1"` | CTF role jobs (with `ig_roles`): the midfielder escorts our carrier home and cuts off the enemy carrier while our flag is taken and theirs home; attackers return our flag in a standoff and wait in their base while our carrier runs home | 58 |
 | `ig_botlibvars "ig_prefire 1"` | CTF: a bot in our base that sees an enemy coming for our flag times rockets to land on the stand as it gets there, or holds the railgun on the stand | 60 |
 | `ig_botlibvars "ig_guard 1"` | CTF: defenders hold guard spots that see our stand and the ways in, picked at map load, moving between them, instead of pacing on the flag | 60 |
+| `ig_hud` | CTF: two small HUD lines -- your role (as the My Role menu shows it) under the team scores, and your speed low in the middle over the weapon icon; `hudrole` / `hudspeed` turn either off for yourself | 64 |
 | `ig_botrolemenu 1` | CTF: a My Role row in the main menu and the `role` command: Auto, Defense, Midfield or Offense; the bots take the roles the humans leave | 62 |
 | `ig_botlibvars "ig_altroutes 3 ig_wayswho 1"` | CTF: the ways across the middle are found at map load (the water included on q2ctf1); a carrier picks its way home by the situation -- route time, enemies seen and mates killed on each way, mates already on it, a lean of its own | 63 |
 | `ig_botlibvars "ig_rolehuman 1"` | CTF roles: a human's role (defense, middle, offense) is read from where it plays, and the bots fill the rest | 62 |

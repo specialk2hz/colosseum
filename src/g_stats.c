@@ -21,6 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "g_local.h"
 #include "tourney/osp_types.h"
+#include "ig/ig.h" // IG: IG-64 the HUD lines
 
 // ---------------------------------------------------------------- the map
 
@@ -553,6 +554,8 @@ static void sb_ctf_tail(statusbar_t *sb)
     sb_layout(sb, "yb", -88);
     sb_stat_string(sb, SID_CTF_TEAMINFO);
     sb_endif(sb);
+
+    IG_HudBar(sb);   // IG: IG-64 the role and speed lines (ig_hud)
 }
 
 // Rocket Arena's own blocks.  The countdown/status/roundinfo panel and the

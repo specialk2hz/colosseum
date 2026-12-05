@@ -115,3 +115,120 @@ void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
         ig_status[targ - g_edicts - 1][0] && (targ->flags & (FL_BOTCLIENT | FL_BOT)))
         IG_ChaseBrainColumn(ig_status[targ - g_edicts - 1], s, size, osp);
 }
+
+// ---- IG-64 `ig_hud 1` (Billy, 2026-12-05): the CTF HUD's role line and speed ----
+//
+// The role (IG-62's choice, or Auto and the bots' reading) in small text on the
+// right edge under the two team score boxes; the player's horizontal speed in
+// small text low in the middle, over the weapon icon.  Both are `stat_string`s:
+// the stat holds a configstring index, so the lines are configstrings written
+// once a map -- the 7 role lines and the speeds 0..2000 in steps of 10 -- at the
+// top of the general range (player names use its bottom; the OSP rulesets' own
+// strings sit at general + 0..10 and never run under ctf).  Per frame only the
+// two stats change.  Each player turns either off with `hudrole` / `hudspeed`
+// (a toggle; or 0 / 1).  0 (default): the bar is upstream's, nothing is written.
+
+#define IG_HUD_SPEEDS   201                 // 0, 10, .. 2000
+#define IG_HUD_ROLES    8                   // [0] unused: IG_RoleHudLine's 1..7
+#define IG_HUD_STRINGS  (IG_HUD_ROLES + IG_HUD_SPEEDS)
+
+static bool ig_hudoff_role[MAX_CLIENTS], ig_hudoff_speed[MAX_CLIENTS];
+static bool ig_hudbar;                      // the bar this map carries the lines
+
+static bool IG_HudOn(void)
+{
+    return G_Ruleset() == RULESET_CTF && gi.cvar("ig_hud", "0", 0)->integer != 0;
+}
+
+static int IG_HudBase(void)
+{
+    return game.csr.end - IG_HUD_STRINGS;   // the top of the general range
+}
+
+void IG_HudBar(struct statusbar_s *sb)
+{
+    static const char *const roles[IG_HUD_ROLES] = { "", "Defense", "Midfield", "Offense",
+        "Auto: Defense", "Auto: Midfield", "Auto: Offense", "Auto: watching" };
+    char s[32];
+    int i;
+
+    ig_hudbar = IG_HudOn() && IG_HudBase() >= game.csr.general + MAX_CLIENTS;
+    if (!ig_hudbar)
+        return;
+    // right-aligned by padding: stat_string draws from x, so every line is 14
+    // characters ending 2 pixels in from the right edge, as the score boxes do
+    for (i = 1; i < IG_HUD_ROLES; i++) {
+        Q_snprintf(s, sizeof(s), "%14s", roles[i]);
+        gi.configstring(IG_HudBase() + i, s);
+    }
+    // 4 characters centred over the weapon icon (xv 148..172)
+    for (i = 0; i < IG_HUD_SPEEDS; i++) {
+        Q_snprintf(s, sizeof(s), "%4d", i * 10);
+        gi.configstring(IG_HudBase() + IG_HUD_ROLES + i, s);
+    }
+
+    sb_if(sb, SID_IG_ROLE);
+    sb_layout(sb, "xr", -114);
+    sb_layout(sb, "yb", -46);
+    sb_stat_string(sb, SID_IG_ROLE);
+    sb_endif(sb);
+
+    sb_if(sb, SID_IG_SPEED);
+    sb_layout(sb, "xv", 144);
+    sb_layout(sb, "yb", -34);
+    sb_stat_string(sb, SID_IG_SPEED);
+    sb_endif(sb);
+}
+
+void IG_HudStats(edict_t *ent)
+{
+    int c = (int)(ent - g_edicts) - 1, line, v;
+
+    G_SetStat(ent, SID_IG_ROLE, 0);
+    G_SetStat(ent, SID_IG_SPEED, 0);
+    if (!ig_hudbar || c < 0 || c >= MAX_CLIENTS || !ent->client || (ent->flags & (FL_BOTCLIENT | FL_BOT)))
+        return;
+    if (ent->client->chase_target)          // a chase camera shows the chased player's own
+        return;
+    if (!ig_hudoff_role[c] && (line = IG_RoleHudLine(ent)) > 0)
+        G_SetStat(ent, SID_IG_ROLE, game.csr.end - IG_HUD_STRINGS + line);   // (spelt out: tools/slotkind.py reads a configstring index by its game.csr)
+    if (!ig_hudoff_speed[c] && ent->client->resp.ctf_team >= CTF_TEAM1 && ent->health > 0) {
+        v = (int)(sqrtf(ent->velocity[0] * ent->velocity[0] + ent->velocity[1] * ent->velocity[1]) + 5) / 10;
+        if (v >= IG_HUD_SPEEDS)
+            v = IG_HUD_SPEEDS - 1;
+        G_SetStat(ent, SID_IG_SPEED, game.csr.end - IG_HUD_STRINGS + IG_HUD_ROLES + v);
+    }
+}
+
+void IG_HudClear(edict_t *ent)
+{
+    int c = (int)(ent - g_edicts) - 1;
+
+    if (c >= 0 && c < MAX_CLIENTS)
+        ig_hudoff_role[c] = ig_hudoff_speed[c] = false;
+}
+
+// `hudrole` / `hudspeed` [0|1]: no argument toggles
+bool IG_HudCommand(edict_t *ent, const char *cmd)
+{
+    bool *off;
+    const char *a, *what;
+    int c = (int)(ent - g_edicts) - 1;
+
+    if (!Q_stricmp(cmd, "hudrole"))
+        off = ig_hudoff_role, what = "Role";
+    else if (!Q_stricmp(cmd, "hudspeed"))
+        off = ig_hudoff_speed, what = "Speed";
+    else
+        return false;
+    if (c < 0 || c >= MAX_CLIENTS)
+        return true;
+    if (!ig_hudbar) {
+        gi.cprintf(ent, PRINT_HIGH, "The HUD's role and speed lines are off on this server.\n");
+        return true;
+    }
+    a = gi.argv(1);
+    off[c] = *a ? atoi(a) == 0 : !off[c];
+    gi.cprintf(ent, PRINT_HIGH, "%s on the HUD: %s\n", what, off[c] ? "off" : "on");
+    return true;
+}

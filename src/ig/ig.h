@@ -70,6 +70,13 @@ bool IG_VoteMapList(edict_t *ent);
 
 // IG-41: a speedometer under the chase line (ig_hud.c).
 bool IG_ChaseSpeedOn(void);
+// IG-64 (ig_hud.c): the CTF HUD's role line and speed (cvar ig_hud; per player `hudrole`, `hudspeed`)
+struct statusbar_s;
+void IG_HudBar(struct statusbar_s *sb);
+void IG_HudStats(edict_t *ent);
+bool IG_HudCommand(edict_t *ent, const char *cmd);
+void IG_HudClear(edict_t *ent);
+int IG_RoleHudLine(edict_t *ent);
 void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp);
 
 // IG-22: the end-of-match map vote (ig_endvote.c).

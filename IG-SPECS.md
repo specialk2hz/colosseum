@@ -107,6 +107,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 61 | brain libvar `ig_fcchase` (off); diagnostic `ig_chaselog` | chasing the enemy carrier: an armed bot runs after it at near its speed, aiming and firing, no item detours | brain | on 27914 | head to head, 96 x 10 min: returns 4.45 vs 3.68, enemy carriers lost 5.0 vs 4.2 (sig.), captures 3.8 vs 3.2 (ns) |
 | 62 | brain libvar `ig_rolehuman` (off) | humans in the CTF roles: a human's role is read from where it plays; the bots fill the rest | brain | on 27914 | stand-in read right 60-80% of the time |
 | 63 | brain libvars `ig_altroutes` (off), `ig_altroutefind`, `ig_routelog` | routes between the CTF bases: the ways across the middle (water included), Quake III's alternate routes for two-flag CTF; the run log | brain | on 27914 (carriers) | carriers pick their way: carriers lost 3.90 -> 3.19 (sig.), won 26 lost 18 |
+| 64 | cvar `ig_hud` (off); commands `hudrole`, `hudspeed` | the CTF HUD's role line (under the team scores) and speed (low in the middle, over the weapon icon) | game | on 27914 | small text; per player toggles |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1254,6 +1255,18 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-64: the CTF HUD's role line and speed (2026-12-05; cvar `ig_hud`, src/ig/ig_hud.c)
+
+Billy wanted his role on screen without opening the menu, and a speed counter, low in the middle above the weapon
+icon (not by the crosshair). `ig_hud 1` (CTF) adds two small-text status bar lines: the role as the My Role menu
+shows it (`Defense`, `Auto: Offense`, `Auto: watching`; IG-62, needs `ig_botrolemenu 1`), right-aligned on the right
+edge under the team score boxes (xr -114, yb -46), and the horizontal speed, 4 characters centred over the weapon
+icon (xv 144, yb -34), rounded to 10, capped at 2000. Both are `stat_string`s in CTF's two free stat slots below 32
+(16 and 31; `SID_IG_ROLE`, `SID_IG_SPEED` in g_stats.h): the 7 role lines and 201 speeds are configstrings written
+once a map at the top of the general range (player names use its bottom), so per frame only two stats change.
+`hudrole` / `hudspeed` turn either off for the player (a toggle, or 0 / 1); back on for the slot's next player.
+Not drawn for bots, dead players or chase cameras. 0 (default): upstream's bar.
 
 ## IG-63: routes between the CTF bases (2026-12-05; brain libvars `ig_altroutes`, `ig_routelog`, ai_ig_route.c)
 
