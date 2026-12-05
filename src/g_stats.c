@@ -531,13 +531,13 @@ static void sb_ctf_tail(statusbar_t *sb)
     // id view
     sb_if(sb, SID_CTF_ID_VIEW);
     sb_layout(sb, "xv", 112);
-    sb_layout(sb, "yb", -58);
+    sb_layout(sb, "yb", IG_HudIdViewY(-58));   // IG: IG-64 up a line for the speed under it
     sb_stat_string(sb, SID_CTF_ID_VIEW);
     sb_endif(sb);
 
     sb_if(sb, SID_CTF_ID_VIEW_COLOR);
     sb_layout(sb, "xv", 96);
-    sb_layout(sb, "yb", -58);
+    sb_layout(sb, "yb", IG_HudIdViewY(-58));   // IG: IG-64
     sb_pic(sb, SID_CTF_ID_VIEW_COLOR);
     sb_endif(sb);
 

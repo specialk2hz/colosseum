@@ -119,8 +119,9 @@ void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
 // ---- IG-64 `ig_hud 1` (Billy, 2026-12-05): the CTF HUD's role line and speed ----
 //
 // The role (IG-62's choice, or Auto and the bots' reading) in small text on the
-// right edge under the two team score boxes; the player's horizontal speed in
-// small text low in the middle, over the weapon icon.  Both are `stat_string`s:
+// right edge under the two team score boxes ("Auto (Defense)" on Auto); the
+// player's horizontal speed in small text just above the weapon icon, the
+// crosshair id line moved up a line for it.  Both are `stat_string`s:
 // the stat holds a configstring index, so the lines are configstrings written
 // once a map -- the 7 role lines and the speeds 0..2000 in steps of 10 -- at the
 // top of the general range (player names use its bottom; the OSP rulesets' own
@@ -148,36 +149,44 @@ static int IG_HudBase(void)
 void IG_HudBar(struct statusbar_s *sb)
 {
     static const char *const roles[IG_HUD_ROLES] = { "", "Defense", "Midfield", "Offense",
-        "Auto: Defense", "Auto: Midfield", "Auto: Offense", "Auto: watching" };
+        "Auto (Defense)", "Auto (Midfield)", "Auto (Offense)", "Auto (watching)" };
     char s[32];
     int i;
 
     ig_hudbar = IG_HudOn() && IG_HudBase() >= game.csr.general + MAX_CLIENTS;
     if (!ig_hudbar)
         return;
-    // right-aligned by padding: stat_string draws from x, so every line is 14
+    // right-aligned by padding: stat_string draws from x, so every line is 15
     // characters ending 2 pixels in from the right edge, as the score boxes do
     for (i = 1; i < IG_HUD_ROLES; i++) {
-        Q_snprintf(s, sizeof(s), "%14s", roles[i]);
+        Q_snprintf(s, sizeof(s), "%15s", roles[i]);
         gi.configstring(IG_HudBase() + i, s);
     }
-    // 4 characters centred over the weapon icon (xv 148..172)
+    // 4 characters centred over the weapon icon (xv 148..172; the icon is drawn at
+    // yb -50, 24 high, so the line sits 2 pixels above its top: yb -60)
     for (i = 0; i < IG_HUD_SPEEDS; i++) {
         Q_snprintf(s, sizeof(s), "%4d", i * 10);
         gi.configstring(IG_HudBase() + IG_HUD_ROLES + i, s);
     }
 
     sb_if(sb, SID_IG_ROLE);
-    sb_layout(sb, "xr", -114);
+    sb_layout(sb, "xr", -122);
     sb_layout(sb, "yb", -46);
     sb_stat_string(sb, SID_IG_ROLE);
     sb_endif(sb);
 
     sb_if(sb, SID_IG_SPEED);
     sb_layout(sb, "xv", 144);
-    sb_layout(sb, "yb", -34);
+    sb_layout(sb, "yb", -60);
     sb_stat_string(sb, SID_IG_SPEED);
     sb_endif(sb);
+}
+
+// the crosshair id line (the name of the player aimed at) is drawn at yb -58,
+// where the speed now sits: with the lines on it goes up 12 pixels
+int IG_HudIdViewY(int y)
+{
+    return IG_HudOn() ? y - 12 : y;
 }
 
 void IG_HudStats(edict_t *ent)

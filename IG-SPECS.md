@@ -1260,9 +1260,10 @@ behaviour), so the roster as a whole hooks somewhat more.
 
 Billy wanted his role on screen without opening the menu, and a speed counter, low in the middle above the weapon
 icon (not by the crosshair). `ig_hud 1` (CTF) adds two small-text status bar lines: the role as the My Role menu
-shows it (`Defense`, `Auto: Offense`, `Auto: watching`; IG-62, needs `ig_botrolemenu 1`), right-aligned on the right
-edge under the team score boxes (xr -114, yb -46), and the horizontal speed, 4 characters centred over the weapon
-icon (xv 144, yb -34), rounded to 10, capped at 2000. Both are `stat_string`s in CTF's two free stat slots below 32
+shows it (`Defense`, `Auto (Offense)`, `Auto (watching)`; IG-62, needs `ig_botrolemenu 1`), right-aligned on the
+right edge under the team score boxes (xr -122, yb -46), and the horizontal speed, 4 characters centred just above
+the weapon icon (xv 144, yb -60; the icon is at yb -50), rounded to 10, capped at 2000. The crosshair id line (the
+name of the player aimed at, upstream at yb -58) moves up 12 pixels for it while `ig_hud` is on. Both are `stat_string`s in CTF's two free stat slots below 32
 (16 and 31; `SID_IG_ROLE`, `SID_IG_SPEED` in g_stats.h): the 7 role lines and 201 speeds are configstrings written
 once a map at the top of the general range (player names use its bottom), so per frame only two stats change.
 `hudrole` / `hudspeed` turn either off for the player (a toggle, or 0 / 1); back on for the slot's next player.
