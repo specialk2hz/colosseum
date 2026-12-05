@@ -106,7 +106,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defense: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
 | 61 | brain libvar `ig_fcchase` (off); diagnostic `ig_chaselog` | chasing the enemy carrier: an armed bot runs after it at near its speed, aiming and firing, no item detours | brain | on 27914 | head to head, 96 x 10 min: returns 4.45 vs 3.68, enemy carriers lost 5.0 vs 4.2 (sig.), captures 3.8 vs 3.2 (ns) |
 | 62 | brain libvar `ig_rolehuman` (off) | humans in the CTF roles: a human's role is read from where it plays; the bots fill the rest | brain | on 27914 | stand-in read right 60-80% of the time |
-| 63 | brain libvars `ig_altroutes` (off), `ig_routelog` | routes between the CTF bases: Quake III's alternate routes for two-flag CTF; the run log (where runs cross the middle, swimming or not) | brain | measuring | q2ctf1: carriers 0 of 67 through the water, attackers 14 of 35 |
+| 63 | brain libvars `ig_altroutes` (off), `ig_altroutefind`, `ig_routelog` | routes between the CTF bases: the ways across the middle (water included), Quake III's alternate routes for two-flag CTF; the run log | brain | measuring | q2ctf1: carriers 0 of 67 through the water; random ways: 6 of 32, captures halved |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1273,8 +1273,18 @@ when it makes sense, with no rule forcing one. Step 1, measure.
   after spawns and errands, it was the shorter way). By the bots' route times the water route costs about the same
   as the main one, stand to stand: 31.0 s direct, 31.2-33.3 s through the water (the main line's points 30.2-30.9):
   the main one wins by a hair, so every carrier takes it.
-- Next: price the ways across the middle by the situation (enemies seen on them, where mates died, which way mates
-  went), with a per-bot lean, so a carrier takes the water when the main way is dangerous.
+- **The ways across the middle** (`ig_altroutefind 1`, the default with `ig_altroutes`): Quake III's finder looks only
+  at cluster and view portal areas and floods the ones it keeps into connected groups, one waypoint each (the area
+  nearest the group's centre); on q2ctf1 the water passage joined the upper route's group. Ours: the areas within
+  `ig_waysband` (96) units of the middle on a route between the stands at most `ig_waysmax` (1.25) times the direct
+  one, grouped within `ig_wayslink` (256) units and `ig_wayszlink` (64) in height (water areas at any depth), one
+  waypoint per group, its quickest area. q2ctf1: 7 ways into each base, 30.2-31.5 s stand to stand (direct 31.0),
+  **the water one 31.0 s**. `ig_altroutefind 0`: Quake III's finder.
+- **Used as Quake III does** (`ig_altroutes 2`, a random waypoint), 6 x 10 min: carriers through the water 6 of 32
+  (0 of 67 without), attackers 22 of 44; but captures 7.2 -> 3.7 a match, attackers that died on the way 26 -> 38:
+  a random way is often a poor one. Not kept.
+- Next: pick among the ways by the situation (enemies seen on them, where mates died, which way mates went), with a
+  per-bot lean, so a carrier takes the water when the main way is dangerous.
 
 ## IG-62: humans in the CTF roles (2026-12-04; brain libvar `ig_rolehuman`, ai_ig_roles.c)
 
