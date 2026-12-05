@@ -1320,6 +1320,19 @@ The stock defender walked onto our flag, wandered off it 3-6 s and came back: it
   About 2-3 times a match on q2ctf1 (an ability, not meant to be common). Head to head (48): 3.96 vs 3.04
   captures, returns 3.67 vs 3.40, won 25 lost 20 (ns); with guard spots: 3.58 vs 3.06, won 23 lost 21 (ns).
   On 27914 since 2026-12-04. Not built: firing at the stand blind, from where enemies were last seen.
+- **Route-based pre-fire** (`ig_prefire 2`, 2026-12-05): an enemy is heading for our stand when its route time to it
+  shrinks by `ig_prefirerate` (0.4) s a second or more; its arrival = route time at its speed; no 700-unit range and
+  no need to be inside our base, the bot within `ig_prefirereach` (1200) units of the stand. `ig_prefirelog 2` logs
+  why a visible enemy got none (`igprefireno`).
+- **The pre-fire drill** (game cvar `ig_prefiredrill`, src/ig/ig_prefiredrill.c; `work/start27915-prefire.sh`): a
+  bot a side; red's defender cannot die, holds only a rocket launcher and a railgun, is kept stocked and takes no
+  item detours or chases, at its best guard spot watching the ways in (with `ig_guard`); blue's runner holds its
+  fire and runs at red's flag from spots 800-1100 units out, kept from its first run; a run ends with its death,
+  1.5 s with the flag, or 15 s, announced. 3 matches each: rockets pre-fired 31 (mode 1) vs 75 (mode 2), runners
+  killed at the flag by them 0 and 0; the runner took the flag in 39 of 58 and 38 of 59 runs. The defender meets
+  the runner 400-800 units out and fires at it straight; the runner arrives on the hook at speed. Billy watched it
+  (2026-12-05): not a good example. **Open: whether pre-fire does anything at all** -- next, track each pre-fired
+  rocket to its explosion (hit, damage, kill) over normal matches; keep, tune or drop by that.
 - One-team switches: `ig_guardteam`, `ig_prefireteam`.
 
 ## IG-59: no straight-up ceiling hooks in hallways (2026-12-03; brain libvar `ig_plandropceilonly`, ai_ig_plan.c)

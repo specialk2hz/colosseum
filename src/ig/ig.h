@@ -45,6 +45,7 @@ void IG_CapTimesMenu(edict_t *ent, struct ctf_pmenuhnd_s *p);
 // IG-62: a human's CTF role, chosen (ig_role.c, ig_botrolemenu)
 struct bot_library_s;
 bool IG_RoleMenuOn(void);
+void IG_PrefireDrillFrame(void);   // ig_prefiredrill.c, ig_prefiredrill
 void IG_RolePickClear(edict_t *ent);
 void IG_RolePicksLibVar(struct bot_library_s *lib);
 void IG_RoleMenu(edict_t *ent, struct ctf_pmenuhnd_s *p);

@@ -269,6 +269,7 @@ void IG_StatsFrame(void)
     IG_CtfStatsFrame();
     IG_FightStatsFrame();
     IG_ArmDrillFrame();
+    IG_PrefireDrillFrame();   // IG-60: the pre-fire drill (ig_prefiredrill)
 
     if (!igs.open || level.intermission_framenum)
         return;
