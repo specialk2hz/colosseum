@@ -106,7 +106,6 @@ static void IG_RolePickOff(edict_t *ent, ctf_pmenuhnd_t *p) { IG_RoleSet(ent, 3)
 static void IG_RoleMenuShow(edict_t *ent)
 {
     static const ctf_SelectFunc_t pick[4] = { IG_RolePickAuto, IG_RolePickDef, IG_RolePickMid, IG_RolePickOff };
-    static const char *const what[4] = { "(read from play)", "(guard our flag)", "(the middle)", "(their flag)" };
     static char text[IG_ROLE_ROWS][40];
     ctf_pmenu_t page[IG_ROLE_ROWS];
     int k, c = IG_RoleSlot(ent), cur;
@@ -121,20 +120,19 @@ static void IG_RoleMenuShow(edict_t *ent)
         page[k].SelectFunc = NULL;
     }
     Q_snprintf(text[0], sizeof(text[0]), "*My Role");
-    Q_snprintf(text[1], sizeof(text[1]), "The bots take the rest");
-    page[0].align = page[1].align = CTF_PMENU_ALIGN_CENTER;
+    page[0].align = CTF_PMENU_ALIGN_CENTER;
     for (k = 0; k < 4; k++) {
         if (k == 0)
-            Q_snprintf(text[3], sizeof(text[0]), "%s Auto (%s)", ig_rolepick[c] == 0 ? ">" : " ", IG_RoleReadName(c));
+            Q_snprintf(text[2], sizeof(text[0]), "%s Auto (%s)", ig_rolepick[c] == 0 ? ">" : " ", IG_RoleReadName(c));
         else
-            Q_snprintf(text[3 + k], sizeof(text[0]), "%s %-9s%s", ig_rolepick[c] == k ? ">" : " ", ig_rolenames[k], what[k]);
-        page[3 + k].SelectFunc = pick[k];
+            Q_snprintf(text[2 + k], sizeof(text[0]), "%s %s", ig_rolepick[c] == k ? ">" : " ", ig_rolenames[k]);
+        page[2 + k].SelectFunc = pick[k];
     }
     Q_snprintf(text[8], sizeof(text[0]), "Console: role <name>");
     Q_snprintf(text[11], sizeof(text[0]), "TAB or ESC to close");
     Q_snprintf(text[10], sizeof(text[0]), "Return to Main Menu");
     page[10].SelectFunc = CTFReturnToMain;
-    cur = 3 + ig_rolepick[c];
+    cur = 2 + ig_rolepick[c];
     ctf_PMenu_Open(ent, page, cur, IG_ROLE_ROWS, NULL);   // copies the rows
 }
 
