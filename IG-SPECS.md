@@ -1702,7 +1702,12 @@ climbs, accuracy level, no stuck kills (16 of the maps have plats).
   bot takes its base's rocket launcher (weapons stay in CTF). A bot with a power weapon and its ammo fights with the
   best of those (IG_WeapPower), except the super shotgun inside `ig_weapssgclose` 200 units; it keeps the weapon in
   hand unless the new pick weighs `ig_weapmargin` 25% more and it has held it `ig_weaphold` 1.5 s (libvar
-  `ig_weapkeep`, pushed with `ig_botarm`; botlib IG_BotWeaponWeight). A bot with only the super shotgun fights back
+  `ig_weapkeep`, pushed with `ig_botarm`; botlib IG_BotWeaponWeight). Fixed 2026-12-05 (`ig_weappowerforce`, 1): the
+  keep rule undid the power rule -- the super shotgun's weight beats the launcher's 1.25 x out to 500 units, so a bot
+  holding it kept it; now a power weapon the rule picks replaces a non-power weapon at once. q2ctf1 3 x 10 min each:
+  armed bots in fights holding the super shotgun 22.5 -> 11.2% (the rest inside 200 units, by design), the rocket
+  launcher 36 -> 51%, the machinegun 5.3 -> 0.5%; kills with the super shotgun 31 -> 26%, rockets 33 -> 37% (most
+  shotgun kills are by bots with no power weapon: 70% of the time on 27914). A bot with only the super shotgun fights back
   inside `ig_armssgfight` 250 units. Top-ups take only items on the bot's own half (`ig_armownhalf`: nearer its own
   flag): q2ctf1's railgun rooms lie under each base, close to the middle through the walls but reached only through
   that base's flag room, and attackers went down the enemy's lift and back up, attack after attack. q2ctf1 6 x 10 min,
