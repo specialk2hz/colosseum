@@ -103,7 +103,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 57 | brain libvars `ig_dash` (on, with `ig_botarm`), `ig_grabgo` + `ig_grabgate`, `ig_hold`, `ig_returns`, `ig_roles` | B3/B5 stances and CTF roles: the capture dash; get in and get out, gated; the standoff (roam, hold, overrun); returning our flag (dropped, hunt, search); roles by share with a roaming midfielder | brain | dash on 27913; the rest a package on 27914 for Billy | package vs today, 48 x 10 min: captures 3.9 -> 5.7 /10 min, frags +19% (sig.) |
 | 58 | brain libvars `ig_rolejobs` (off), `ig_armreach` + `ig_armreachdefend`; diagnostics `ig_armerrlog`, `ig_deflog` | role jobs (midfielder escorts and cuts off, attackers return in a standoff); the arm-up's reach limit, defenders exempt in our base; tried and removed: the unarmed retreat, fighting with regular guns, the defender's leash | brain | reach limit and role jobs on 27914 | head to head, 96 x 10 min each: reach limit returns 4.1 vs 3.2 a match, carriers lost 3.6 vs 4.8; role jobs on top captures 4.1 vs 2.7 (sig.) |
 | 59 | brain libvar `ig_plandropceilonly` (on) | the ceiling over a drop offered on a real drop only: bots grappled straight up in hallways for no reason | movement | built (brain 7dcf144) | q2ctf1, 4 x 10 min: straight-up hooks off water/ladder routes 363 -> 198, water hooks level; 24 x 10 min: speed level, carriers 334 -> 347 u/s (sig.) |
-| 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defence: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
+| 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defense: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
 | 61 | brain libvar `ig_fcchase` (off); diagnostic `ig_chaselog` | chasing the enemy carrier: an armed bot runs after it at near its speed, aiming and firing, no item detours | brain | on 27914 | head to head, 96 x 10 min: returns 4.45 vs 3.68, enemy carriers lost 5.0 vs 4.2 (sig.), captures 3.8 vs 3.2 (ns) |
 | 62 | brain libvar `ig_rolehuman` (off) | humans in the CTF roles: a human's role is read from where it plays; the bots fill the rest | brain | on 27914 | stand-in read right 60-80% of the time |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
@@ -1258,21 +1258,23 @@ behaviour), so the roster as a whole hooks somewhat more.
 
 Billy: the roles (IG-57) went round the bots as if a human were not there -- with him defending, red had two
 defenders. Once a second each human's place between our stand (0) and theirs (1) by route (carrying their flag = 1)
-is averaged over about the last minute (`ig_rolehumanwindow` 60 s): `ig_rolehumandef` (0.3) or under = defence,
-`ig_rolehumanoff` (0.55) or over = offence, else the middle; a new reading must hold `ig_rolehumanhold` (15) s, and
+is averaged over about the last minute (`ig_rolehumanwindow` 60 s): `ig_rolehumandef` (0.3) or under = defense,
+`ig_rolehumanoff` (0.55) or over = offense, else the middle; a new reading must hold `ig_rolehumanhold` (15) s, and
 none is made in the first 20 s. The humans' roles come off the team's role counts; the bots fill the rest (recounted
 when a reading changes). `ig_rolehumanlog 1` logs readings (`igrolehuman`), 2 the running average too.
 - Bench stand-in: `ig_rolestandin <client + 1>` treats that bot as a human, its role pinned to `ig_rolestandinrole`
-  (1 defend, 2 middle, 3 attack). q2ctf1, 2 matches each, share of the match read right: defence 81%, offence 66%,
+  (1 defend, 2 middle, 3 attack). q2ctf1, 2 matches each, share of the match read right: defense 81%, offense 66%,
   middle 61% (misses mostly read as middle: pinned bots chase, return and hunt across the map). With the stand-in read
   as defender, its team's 4 bots went 0 defend / 1 middle / 3 attack, and back to 1/0/3 when it read as middle.
 - Tried first: shares of time in our base / their base -- an attacker read as middle (most of its time is the run).
 - **Chosen** (game cvar `ig_botrolemenu`, off; ig_role.c): on a team, the CTF main menu's empty row above Join
-  Red reads "My Role: <role>" and opens a page with Auto (the reading above), Defence, Midfield and Offence; the
-  console command `role auto|defence|midfield|offence` (bindable) does the same; `rolemenu` opens the page and
-  `menu` the main menu while on a team (Threewave's `inven` opens it only before joining). A choice wins over the reading and
+  Red reads "My Role: <role>" and opens a page with Auto (the reading above), Defense, Midfield and Offense; the
+  console command `role auto|defense|midfield|offense` (bindable) does the same; `rolemenu` opens the page and
+  `menu` the main menu while on a team (Threewave's `inven` opens it only before joining).
+  The reading is shown to the player: a bot on its team sends `ig_rolesaw <client> <role>` (on a change and every
+  5 s); `role`, the My Role row ("Auto (Defense)") and the page show it, and on Auto a change is printed. A choice wins over the reading and
   lasts until changed or the player leaves. The game sends the choices as one libvar, `ig_rolepicks` (a digit per
-  client slot: 0 auto, 1 defence, 2 middle, 3 offence). Checked with a stand-in chosen as Offence: its team's 4 bots
+  client slot: 0 auto, 1 defense, 2 middle, 3 offense). Checked with a stand-in chosen as Offense: its team's 4 bots
   went 1/1/2 instead of 1/1/3. Off, the row stays empty, as upstream.
 - Next: orders to bots (B9) through Quake III's team-chat commands.
 
@@ -1928,7 +1930,7 @@ navigation files; nothing per map. Measured on q2ctf1 (the CTF benchmark map), 1
     standoff (own flag taken too), where the stock Q3 rule's 5-15 s "walk near the base" (rushbaseaway_time) drops
     the base goal; 78 of 92 carrier deaths then.
   - One recorded 27913 match: work/ctf-27913-q2ctf1-match-2026-11-29.log (ig_moverec 2 + ig_movedebug 1, 15 min,
-    3-3), read by work/ctfbench/match.py (carries, escorts, defence near the stand, kill weapons, items by touch):
+    3-3), read by work/ctfbench/match.py (carries, escorts, defense near the stand, kill weapons, items by touch):
     own flag home 15/24%, stand guarded 36/32% of that, kills ~84 (super shotgun 65, rockets and railgun 0).
   - Items on ledges (parked): q2ctf1's ledge rockets and cells, 0 visits in every bench, though a bot sent there
     climbs it 91/91 in ~1.2 s. Bots take items only as detours of up to 1.5 s (BotNearbyGoal range 150); the route

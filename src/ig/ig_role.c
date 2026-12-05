@@ -6,14 +6,14 @@ of the License, or (at your option) any later version.
 */
 // src/ig/ig_role.c -- a human's CTF role, chosen (IG-62; cvar ig_botrolemenu, off).
 //
-// The Q3 bots split each team's roles (defence, middle, offence) among
+// The Q3 bots split each team's roles (defense, middle, offense) among
 // themselves; a human's is read from where it plays (brain libvar
 // ig_rolehuman), or chosen here: the CTF main menu's "My Role" row opens a page
-// with Auto (read from play), Defence, Midfield and Offence, and the console
-// command `role [auto|defence|midfield|offence]` does the same (bindable);
+// with Auto (read from play), Defense, Midfield and Offense, and the console
+// command `role [auto|defense|midfield|offense]` does the same (bindable);
 // `rolemenu` opens the page, `menu` the CTF main menu while on a team.
 // The choices go to the brain as one libvar, `ig_rolepicks`: a digit per
-// client slot, 0 auto, 1 defence, 2 middle, 3 offence; the bots fill the roles
+// client slot, 0 auto, 1 defense, 2 middle, 3 offense; the bots fill the roles
 // the humans leave.  A choice lasts until the player changes it or leaves.
 
 #include "g_local.h"
@@ -22,8 +22,10 @@ of the License, or (at your option) any later version.
 #include "bot/bl_main.h"
 
 static int ig_rolepick[MAX_CLIENTS];
+static int ig_roleread[MAX_CLIENTS];   // the bots' reading of the player (ig_rolesaw), 0 none yet
+static const char *IG_RoleReadName(int c);
 
-static const char *const ig_rolenames[4] = { "Auto", "Defence", "Midfield", "Offence" };
+static const char *const ig_rolenames[4] = { "Auto", "Defense", "Midfield", "Offense" };
 
 bool IG_RoleMenuOn(void)
 {
@@ -43,7 +45,7 @@ void IG_RolePickClear(edict_t *ent)
     int c = IG_RoleSlot(ent);
 
     if (c >= 0)
-        ig_rolepick[c] = 0;
+        ig_rolepick[c] = ig_roleread[c] = 0;
 }
 
 static void IG_RoleSet(edict_t *ent, int role)
@@ -56,7 +58,7 @@ static void IG_RoleSet(edict_t *ent, int role)
     if (role)
         gi.cprintf(ent, PRINT_HIGH, "Your role: %s. The bots take the other roles.\n", ig_rolenames[role]);
     else
-        gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots read it from where you play.\n");
+        gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots read it from where you play (now: %s).\n", IG_RoleReadName(c));
 }
 
 // IG_BotLibVars: the choices, as one digit per client slot
@@ -73,6 +75,12 @@ void IG_RolePicksLibVar(struct bot_library_s *lib)
         return;
     lib->funcs.BotLibVarSet("ig_rolepicks", s);
     Q_strlcpy(last, s, sizeof(last));
+}
+
+// "Defense" / "not yet": the bots' reading
+static const char *IG_RoleReadName(int c)
+{
+    return ig_roleread[c] >= 1 && ig_roleread[c] <= 3 ? ig_rolenames[ig_roleread[c]] : "not yet";
 }
 
 void CTFReturnToMain(edict_t *ent, ctf_pmenuhnd_t *p);
@@ -106,7 +114,10 @@ static void IG_RoleMenuShow(edict_t *ent)
     Q_snprintf(text[1], sizeof(text[1]), "The bots take the rest");
     page[0].align = page[1].align = CTF_PMENU_ALIGN_CENTER;
     for (k = 0; k < 4; k++) {
-        Q_snprintf(text[3 + k], sizeof(text[0]), "%s %-9s%s", ig_rolepick[c] == k ? ">" : " ", ig_rolenames[k], what[k]);
+        if (k == 0)
+            Q_snprintf(text[3], sizeof(text[0]), "%s Auto     (read: %s)", ig_rolepick[c] == 0 ? ">" : " ", IG_RoleReadName(c));
+        else
+            Q_snprintf(text[3 + k], sizeof(text[0]), "%s %-9s%s", ig_rolepick[c] == k ? ">" : " ", ig_rolenames[k], what[k]);
         page[3 + k].SelectFunc = pick[k];
     }
     Q_snprintf(text[8], sizeof(text[0]), "Console: role <name>");
@@ -134,17 +145,32 @@ void IG_RoleMenuRow(edict_t *ent, ctf_pmenu_t *row)
     row->align = CTF_PMENU_ALIGN_LEFT;
     if (!IG_RoleMenuOn() || c < 0 || !ent->client || ent->client->resp.ctf_team < CTF_TEAM1)
         return;
-    Q_snprintf(text, sizeof(text), "My Role: %s", ig_rolenames[ig_rolepick[c]]);
+    if (ig_rolepick[c])
+        Q_snprintf(text, sizeof(text), "My Role: %s", ig_rolenames[ig_rolepick[c]]);
+    else
+        Q_snprintf(text, sizeof(text), "My Role: Auto (%s)", IG_RoleReadName(c));
     row->text = text;
     row->SelectFunc = IG_RoleMenu;
 }
 
-// `role [auto|defence|midfield|offence]`
+// `role [auto|defense|midfield|offense]`
 bool IG_RoleCommand(edict_t *ent, const char *cmd)
 {
     const char *a;
     int c = IG_RoleSlot(ent);
 
+    // `ig_rolesaw <client> <role>`: a Q3 bot reporting its brain's reading of a
+    // human (ignored from people); on Auto the player hears of a change
+    if (!Q_stricmp(cmd, "ig_rolesaw")) {
+        int h = atoi(gi.argv(1)), r = atoi(gi.argv(2));
+
+        if (!ent || !(ent->flags & (FL_BOTCLIENT | FL_BOT)) || h < 0 || h >= MAX_CLIENTS || h >= game.maxclients || r < 0 || r > 3)
+            return true;
+        if (r != ig_roleread[h] && r && !ig_rolepick[h] && IG_RoleMenuOn() && g_edicts[h + 1].inuse && g_edicts[h + 1].client)
+            gi.cprintf(g_edicts + h + 1, PRINT_HIGH, "The bots now read you as: %s.\n", ig_rolenames[r]);
+        ig_roleread[h] = r;
+        return true;
+    }
     // `rolemenu`: the My Role page; `menu`: the CTF main menu while on a team
     // (Threewave's `inven` opens it only before joining, then shows the
     // inventory, so the My Role row had no way in during play)
@@ -169,7 +195,11 @@ bool IG_RoleCommand(edict_t *ent, const char *cmd)
     }
     a = gi.argv(1);
     if (!*a) {
-        gi.cprintf(ent, PRINT_HIGH, "Your role: %s. Usage: role auto | defence | midfield | offence\n", ig_rolenames[ig_rolepick[c]]);
+        if (ig_rolepick[c])
+            gi.cprintf(ent, PRINT_HIGH, "Your role: %s (chosen). The bots read you as: %s.\n", ig_rolenames[ig_rolepick[c]], IG_RoleReadName(c));
+        else
+            gi.cprintf(ent, PRINT_HIGH, "Your role: Auto. The bots read you as: %s.\n", IG_RoleReadName(c));
+        gi.cprintf(ent, PRINT_HIGH, "Usage: role auto | defense | midfield | offense\n");
         return true;
     }
     if (!Q_stricmp(a, "auto") || !Q_stricmp(a, "a"))
@@ -181,6 +211,6 @@ bool IG_RoleCommand(edict_t *ent, const char *cmd)
     else if (!Q_strncasecmp(a, "off", 3) || !Q_strncasecmp(a, "att", 3) || !Q_stricmp(a, "o"))
         IG_RoleSet(ent, 3);
     else
-        gi.cprintf(ent, PRINT_HIGH, "Usage: role auto | defence | midfield | offence\n");
+        gi.cprintf(ent, PRINT_HIGH, "Usage: role auto | defense | midfield | offense\n");
     return true;
 }
