@@ -106,6 +106,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 60 | brain libvars `ig_guard`, `ig_prefire` (off) | B4 defense: guard spots that see our stand and the ways in; pre-fire at our stand -- rockets timed to land as an enemy reaches it, the railgun held on it | brain | pre-fire on 27914; guard spots built, Billy to decide | head to head, 48 x 10 min: pre-fire 3.96 vs 3.04 captures (ns), guard spots even |
 | 61 | brain libvar `ig_fcchase` (off); diagnostic `ig_chaselog` | chasing the enemy carrier: an armed bot runs after it at near its speed, aiming and firing, no item detours | brain | on 27914 | head to head, 96 x 10 min: returns 4.45 vs 3.68, enemy carriers lost 5.0 vs 4.2 (sig.), captures 3.8 vs 3.2 (ns) |
 | 62 | brain libvar `ig_rolehuman` (off) | humans in the CTF roles: a human's role is read from where it plays; the bots fill the rest | brain | on 27914 | stand-in read right 60-80% of the time |
+| 63 | brain libvars `ig_altroutes` (off), `ig_routelog` | routes between the CTF bases: Quake III's alternate routes for two-flag CTF; the run log (where runs cross the middle, swimming or not) | brain | measuring | q2ctf1: carriers 0 of 67 through the water, attackers 14 of 35 |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1253,6 +1254,27 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-63: routes between the CTF bases (2026-12-05; brain libvars `ig_altroutes`, `ig_routelog`, ai_ig_route.c)
+
+Billy: the bots always take the one fast route on q2ctf1 and never the water route; he wants them to change route
+when it makes sense, with no rule forcing one. Step 1, measure.
+- **Quake III's alternate routes** (`ig_altroutes`): waypoints on the other ways between two points
+  (AAS_AlternativeRouteGoals), a random one taken first by a bot sent for the enemy flag, returning ours, or carrying
+  from right at the stand. Worked out only from Team Arena's neutral flag, so empty in two-flag CTF. `ig_altroutes 1`
+  works them out base to base (logged, not used: the baseline); `2` lets the bots use them as Quake III does (the
+  role code's get-flag order asks for one too). q2ctf1: 7 into red's base, 6 into blue's, **none in the water**.
+- **The run log** (`ig_routelog 1`): each run -- going for their flag from our base, carrying it home -- when it ends:
+  `igroute <client> <time> <attack|carry> <s> <got|captured|died|changed> <team> swim <0/1> via <waypoints passed>
+  cross <x y z> <swimming there>`, the cross being where it first crossed the middle (the plane halfway between the
+  stands). `ig_routeprobex/y/z`: the route time between the stands through that point.
+- **Baseline** (6 x 10 min, skill 4, 27914's set): carriers crossed the middle 67 times, **all on the upper level,
+  none through the water**; attackers 35 times, 21 upper, **14 through the water** (40%: from where they were,
+  after spawns and errands, it was the shorter way). By the bots' route times the water route costs about the same
+  as the main one, stand to stand: 31.0 s direct, 31.2-33.3 s through the water (the main line's points 30.2-30.9):
+  the main one wins by a hair, so every carrier takes it.
+- Next: price the ways across the middle by the situation (enemies seen on them, where mates died, which way mates
+  went), with a per-bot lean, so a carrier takes the water when the main way is dangerous.
 
 ## IG-62: humans in the CTF roles (2026-12-04; brain libvar `ig_rolehuman`, ai_ig_roles.c)
 
