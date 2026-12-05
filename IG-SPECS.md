@@ -1414,6 +1414,11 @@ sides swapped, captures and the rest per match, 95% intervals by bootstrap.
   keeps its own limit); none in reach, the bot goes on with its task and looks again in `ig_armreachwait` (4) s.
   Errand time 4600 -> 3900 bot-s a match; head to head (96): returns 4.11 vs 3.15, carriers lost 3.55 vs 4.76 (sig.),
   captures 3.00 vs 2.85, won 47 lost 36 drawn 13.
+- **Power weapons reach further** (`ig_armreachpower` s, 0 = off; 12 on 27914 from 2026-12-05): an unarmed bot looks
+  for a power weapon it lacks (or ammo for one it holds empty) within 12 s before the rest's 6 s (Billy: bots fought
+  with shotguns, unarmed 70% of the time on 27914). 3 x 10 min: unarmed 59 -> 47% of the time, kills with the super
+  shotgun 26 -> 10%, with power weapons 56 -> 81%. Head to head (48): captures 3.62 vs 2.33 (just sig.), returns
+  3.42 vs 3.25, carriers lost 4.06 vs 3.98, won 30 lost 17 drawn 1. `ig_armpowerteam 1/2`: one team only.
 - **Defenders exempt** (`ig_armreachdefend 1`): with the limit alone the defender gave up re-arming, stayed unarmed
   (48 -> 67% of the time) and retreated out of the base (within 800 units of our flag 54 -> 34%; `ig_deflog 1` logs
   where it is each second). Exempting its in-base items: 51%, flag unguarded 30 -> 23%; head to head against the
