@@ -162,10 +162,14 @@ void IG_HudBar(struct statusbar_s *sb)
         Q_snprintf(s, sizeof(s), "%15s", roles[i]);
         gi.configstring(IG_HudBase() + i, s);
     }
-    // 4 characters centred over the weapon icon (xv 148..172; the icon is drawn at
-    // yb -50, 24 high, so the line sits 2 pixels above its top: yb -60)
+    // centred over the weapon icon (xv 148..172, centre 160; drawn at yb -50, 24
+    // high, so the line sits 2 pixels above its top: yb -60): stat_string draws
+    // from x, so each speed is padded into 5 characters from xv 140 -- 3 digits
+    // exactly centred, 2 and 4 half a character left
     for (i = 0; i < IG_HUD_SPEEDS; i++) {
-        Q_snprintf(s, sizeof(s), "%4d", i * 10);
+        char d[8];
+        int n = Q_snprintf(d, sizeof(d), "%d", i * 10);
+        Q_snprintf(s, sizeof(s), "%*s%s", (5 - n) / 2, "", d);
         gi.configstring(IG_HudBase() + IG_HUD_ROLES + i, s);
     }
 
@@ -176,7 +180,7 @@ void IG_HudBar(struct statusbar_s *sb)
     sb_endif(sb);
 
     sb_if(sb, SID_IG_SPEED);
-    sb_layout(sb, "xv", 144);
+    sb_layout(sb, "xv", 140);
     sb_layout(sb, "yb", -60);
     sb_stat_string(sb, SID_IG_SPEED);
     sb_endif(sb);
@@ -205,7 +209,8 @@ void IG_HudStats(edict_t *ent)
         v = (int)(sqrtf(ent->velocity[0] * ent->velocity[0] + ent->velocity[1] * ent->velocity[1]) + 5) / 10;
         if (v >= IG_HUD_SPEEDS)
             v = IG_HUD_SPEEDS - 1;
-        G_SetStat(ent, SID_IG_SPEED, game.csr.end - IG_HUD_STRINGS + IG_HUD_ROLES + v);
+        if (v > 0)                          // standing still: no line (Billy, 2026-12-05)
+            G_SetStat(ent, SID_IG_SPEED, game.csr.end - IG_HUD_STRINGS + IG_HUD_ROLES + v);
     }
 }
 
