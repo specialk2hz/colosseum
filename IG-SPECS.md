@@ -1365,7 +1365,7 @@ The stock defender walked onto our flag, wandered off it 3-6 s and came back: it
   them (q2ctf1 red: a ledge 113 units over the stand and three floor spots 400-500 out, each seeing 60-70% of the
   ways in). Defenders near our flag 52 -> 56% (4 matches). Head to head (48): 3.08 vs 3.56 captures, won 20 lost 25;
   closer spots, longer holds (`ig_guardtime 20 ig_guardbest 300 ig_guardmax 600`): 3.60 vs 3.42, won 20 lost 21 --
-  even. Kept off; a more human-looking defender at no cost, Billy to decide.
+  even. On 27914 from 2026-12-05 (Billy: a human habit worth having whether or not it changes the score).
 - **Pre-fire** (`ig_prefire`, off; Billy, 2026-12-04: a tactic of his in competitive play -- the flag is the one
   place an attacker must reach): while our flag is on its stand, a bot in our base (not a carrier) that sees the
   stand and an enemy coming for it (within `ig_prefirerange` 700 units, closing at `ig_prefirespeed` 150 u/s or
