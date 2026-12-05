@@ -1313,8 +1313,9 @@ when it makes sense, with no rule forcing one. Step 1, measure.
 
 Billy: the roles (IG-57) went round the bots as if a human were not there -- with him defending, red had two
 defenders. Once a second each human's place between our stand (0) and theirs (1) by route (carrying their flag = 1)
-is averaged over about the last minute (`ig_rolehumanwindow` 60 s): `ig_rolehumandef` (0.3) or under = defense,
-`ig_rolehumanoff` (0.55) or over = offense, else the middle; a new reading must hold `ig_rolehumanhold` (15) s, and
+is averaged over about the last half minute (`ig_rolehumanwindow` 30 s; 60 until 2026-12-05, when Billy found the
+switch to the middle about a minute late): `ig_rolehumandef` (0.3) or under = defense,
+`ig_rolehumanoff` (0.55) or over = offense, else the middle; a new reading comes `ig_rolehumanhold` (8, was 15) s after the last at the soonest, and
 none is made in the first 20 s. The humans' roles come off the team's role counts; the bots fill the rest (recounted
 when a reading changes). `ig_rolehumanlog 1` logs readings (`igrolehuman`), 2 the running average too.
 - Bench stand-in: `ig_rolestandin <client + 1>` treats that bot as a human, its role pinned to `ig_rolestandinrole`
