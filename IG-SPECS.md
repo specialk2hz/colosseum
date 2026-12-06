@@ -109,6 +109,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 63 | brain libvars `ig_altroutes` (off), `ig_altroutefind`, `ig_routelog` | routes between the CTF bases: the ways across the middle (water included), Quake III's alternate routes for two-flag CTF; the run log | brain | on 27914 (carriers) | carriers pick their way: carriers lost 3.90 -> 3.19 (sig.), won 26 lost 18 |
 | 64 | cvar `ig_hud` (off); commands `hudrole`, `hudspeed` | the CTF HUD's role line (under the team scores) and speed (low in the middle, over the weapon icon) | game | on 27914 | small text; per player toggles |
 | 65 | brain libvar `ig_watersight` (off) | sight through water only where its surface is translucent (q2ctf1's pool is opaque) | brain | on 27914 | stock saw through all water |
+| 66 | brain libvar `ig_taskfocus` (off); diagnostic `ig_nodelog` | returners keep to the task, fighting only our carrier | brain | on 27914 | carriers lost 4.29 -> 3.40 |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1256,6 +1257,19 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-66: returners keep to their task (2026-12-06; brain libvar `ig_taskfocus`, ai_ig_roles.c)
+
+Billy, 27914: bots sent after our flag got drawn into deathmatching instead. Measured (`ig_nodelog 1`: each bot's
+task, AI node and enemy once a second; q2ctf1, 3 x 10 min): bots returning our flag spent 8% of their time in the
+fight node and 2% chasing, and 97% of those fights were with someone other than our carrier. Quake III sends a bot
+getting the flag through the retreat node (on to its goal, shooting on the way) whoever it meets; returners had no
+such rule. `ig_taskfocus 1`: a returner whose enemy is not our carrier retreats (keeps to the task) and never chases
+it. Returners' fights 10.1 -> 1.6% of their time, 97% of what is left with the carrier. Head to head (48): carriers
+lost 3.40 vs 4.29 (sig.), returns 3.67 vs 3.02, captures 3.46 vs 2.77, won 25 lost 19 drawn 4. On 27914 from
+2026-12-06. `ig_taskfocusteam 1/2`: one team only.
+- Attackers getting the flag (same data): never in the fight node; 32% retreat (moving on, shooting), 16% an item in
+  the middle of a fight, 22% a nearby item, 27% plain seek -- the item detours next.
 
 ## IG-65: no sight through opaque water (2026-12-06; brain libvar `ig_watersight`, ai_dmq3.c BotEntityVisible)
 
