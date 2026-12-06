@@ -1376,6 +1376,14 @@ The stock defender walked onto our flag, wandered off it 3-6 s and came back: it
   About 2-3 times a match on q2ctf1 (an ability, not meant to be common). Head to head (48): 3.96 vs 3.04
   captures, returns 3.67 vs 3.40, won 25 lost 20 (ns); with guard spots: 3.58 vs 3.06, won 23 lost 21 (ns).
   On 27914 since 2026-12-04. Not built: firing at the stand blind, from where enemies were last seen.
+- **The second defender** (`ig_basehelp`, 1 on 27914 from 2026-12-06; Billy: one defender alone while our base
+  fills up): our flag on its stand and `ig_basehelpmin` (2) or more different enemies seen in our base by the team
+  within `ig_basehelpmem` (3) s (the bots' own sightings, ai_ig_mem.c), one bot comes home to defend -- the midfielder
+  nearest our flag, else the nearest attacker not in their base (`ig_basehelpattack` 1) -- until `ig_basehelphold`
+  (10) s after the last sighting; our flag taken, the usual jobs follow. Chase line: "help: our base";
+  `ig_basehelplog 1` logs each helper. About 5 calls a match a team (1% of bot time, 28 of 33 calls a midfielder).
+  Head to head (48): captures 2.79 vs 2.94, returns 2.88 vs 3.19, carriers lost 3.79 vs 3.46, won 23 lost 22 drawn 3
+  -- even; kept on as a human habit. `ig_basehelpteam 1/2`: one team only.
 - **Route-based pre-fire** (`ig_prefire 2`, 2026-12-05): an enemy is heading for our stand when its route time to it
   shrinks by `ig_prefirerate` (0.4) s a second or more; its arrival = route time at its speed; no 700-unit range and
   no need to be inside our base, the bot within `ig_prefirereach` (1200) units of the stand. `ig_prefirelog 2` logs
