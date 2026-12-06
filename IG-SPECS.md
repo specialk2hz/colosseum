@@ -110,6 +110,8 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 64 | cvar `ig_hud` (off); commands `hudrole`, `hudspeed` | the CTF HUD's role line (under the team scores) and speed (low in the middle, over the weapon icon) | game | on 27914 | small text; per player toggles |
 | 65 | brain libvar `ig_watersight` (off) | sight through water only where its surface is translucent (q2ctf1's pool is opaque) | brain | on 27914 | stock saw through all water |
 | 66 | brain libvar `ig_taskfocus` (off); diagnostic `ig_nodelog` | returners keep to the task, fighting only our carrier | brain | on 27914 | carriers lost 4.29 -> 3.40 |
+| 67 | brain libvar `ig_quad` (off) | CTF quad: runs from what bots saw (rough timing), alone or with a group; the holder leads a push | brain | on 27914 | q2ctf1 quad taken 0 -> ~3 per 10 min; h2h level |
+| 68 | brain libvar `ig_doorround` (off) | blocked by an open rotating door: round its free end, not into the slab | brain | on 27914 | q2ctf1 door blocks 291 -> 142 |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1257,6 +1259,41 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-68: round a rotating door (2026-12-06; brain libvar `ig_doorround`, ai_ig_door.c)
+
+The navigation file has no doors: a route runs straight through a doorway. q2ctf1's quad room has a slow
+func_door_rotating (hinged at (36 710), 66 long, 60 deg/s); open, its slab lies along x 36 from y 652 to 718 and walls
+off a bot coming from the west. The stock blocked handling steps sideways, into the slab again: quad runs stalled
+there, jittering, until they timed out (`ig_blocklog 1` logs each block: `igblock`, the blocker and where). With
+`ig_doorround 1` a bot blocked by a rotating door that is not shut (shut, touching it opens it) walks for the point
+`ig_doorroundpast` (40) units past the slab's free end; past the end and still clipping it, it steps across the
+slab's line the way its route goes. 3 matches of quad runs: door blocks 291 -> 142, runs that gave up 11 -> 5 of
+about 17-24. On 27914 from 2026-12-06. `ig_doorroundlog 1`: `igdoor` per use.
+
+## IG-67: the quad in CTF (2026-12-06; brain libvar `ig_quad`, ai_ig_quad.c)
+
+Billy: the quad breaks parity and backs a push; on q2ctf1 (quad every 60 s, at (112 856 272)) bots never took it --
+0 quad goals in 3 matches: it is on no route and bots only took items near their path. No perfect timing.
+- What a team knows is what its bots saw: the quad on its spot, the spot empty (its entity no longer sent), or a
+  player glowing with it. It comes back 60 s after it went; each bot's guess is off by up to `ig_quaderr` (10) s,
+  drawn afresh each time. Never seen gone: assumed up.
+- A run: a midfielder (our flag home) or attacker, not the flag runner, not returning, armed (or with the super
+  shotgun), within `ig_quadreach` (10) s of route, the team's guess "up", no run or holder on the team: every
+  `ig_quadevery` (2) s it goes with chance `ig_quadchance` (0.3) x a lean of its own (0.5..1.5). With chance
+  `ig_quadgroup` (0.4) the team's other attackers in reach escort it. On the run: no item detours, it shoots on the
+  move (retreat node, no chase). Gives up when it sees the spot empty close by, after its route time + 5 s, or dies.
+  The goal is the quad's spot as a plain point (the item goal stalled ~200 units short).
+- The push: the holder (their flag home) heads for their flag and fights its way in -- never the runner's
+  grab-and-go; attackers, and the midfielder with our flag home, within `ig_pushreach` (12) s escort it until it is
+  `ig_pushnear` (800) units from their stand.
+- Chase line: `quad run`, `quad run: with the group`, `push: with the quad`, `push: escort the quad`.
+- Needs IG-68 on q2ctf1 (the quad room's door). 3 matches: 17 runs, 10 quads taken (0 before). Head to head (48, the
+  quad one team, runner and door fix both): captures 3.25 vs 2.83, carriers lost 8.17 vs 9.52, won 26 lost 19 drawn 3
+  (none significant). On 27914 from 2026-12-06. `ig_quadteam 1/2` one team; `ig_quadlog 1` sightings, runs, pushes
+  (`igquad`), 2 a trace of each run.
+- Tried with it, kept off: `ig_carrierfocus` (defenders and returners fight only the enemy carrier while seen in the
+  last `ig_carrierfocustime` 5 s): head to head (48) captures 3.02 vs 3.83, won 18 lost 24 -- worse.
 
 ## IG-66: returners keep to their task (2026-12-06; brain libvar `ig_taskfocus`, ai_ig_roles.c)
 
