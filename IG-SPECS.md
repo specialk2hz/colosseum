@@ -108,6 +108,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 62 | brain libvar `ig_rolehuman` (off) | humans in the CTF roles: a human's role is read from where it plays; the bots fill the rest | brain | on 27914 | stand-in read right 60-80% of the time |
 | 63 | brain libvars `ig_altroutes` (off), `ig_altroutefind`, `ig_routelog` | routes between the CTF bases: the ways across the middle (water included), Quake III's alternate routes for two-flag CTF; the run log | brain | on 27914 (carriers) | carriers pick their way: carriers lost 3.90 -> 3.19 (sig.), won 26 lost 18 |
 | 64 | cvar `ig_hud` (off); commands `hudrole`, `hudspeed` | the CTF HUD's role line (under the team scores) and speed (low in the middle, over the weapon icon) | game | on 27914 | small text; per player toggles |
+| 65 | brain libvar `ig_watersight` (off) | sight through water only where its surface is translucent (q2ctf1's pool is opaque) | brain | on 27914 | stock saw through all water |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1255,6 +1256,17 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-65: no sight through opaque water (2026-12-06; brain libvar `ig_watersight`, ai_dmq3.c BotEntityVisible)
+
+Billy, 27914: bots on top of q2ctf1's middle and bots in its pool kept seeing each other and dove in to fight, but
+the pool cannot be seen through. Quake III's visibility check traced through any water at half visibility (its
+"is the surface translucent" test was `if (1)`); Quake II marks see-through water on the surface (SURF_TRANS33
+0x10, SURF_TRANS66 0x20), and q2ctf1's `e1u1/brwater` has neither (flags 0x9: light, warp). `ig_watersight 1`: sight
+passes the water surface only where it is translucent. Logged on q2ctf1 (`ig_watersightlog 1`, very verbose):
+every check that met the pool hit 0x9 -- all blocked now. 3 x 10 min each: swimming 10.4 -> 10.8% of bot time
+(most swimming is the route), fighting while swimming 1.6 -> 1.5%, frags/min 0.85 -> 0.95, captures 6.3 -> 7.0
+(ns). On 27914 from 2026-12-06.
 
 ## IG-64: the CTF HUD's role line and speed (2026-12-05; cvar `ig_hud`, src/ig/ig_hud.c)
 
