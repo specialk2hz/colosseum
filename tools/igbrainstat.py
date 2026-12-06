@@ -26,6 +26,7 @@ import statistics
 import sys
 
 LINE = re.compile(r'^igbrain (\d+) ([\d.]+) (.*)$')
+ROLE = re.compile(r'^(Defense|Midfield|Offense)( \(help\))?: ')   # the role in front (2026-12-06): not part of the task
 KINDS = ['none', 're-arm', 'top-up', 'railgun trip', 'fight', 'chase', 'retreat', 'nearby', 'fight item', 'item']
 
 
@@ -46,7 +47,7 @@ def parse(path, window):
         for ln in f:
             m = LINE.match(ln.rstrip('\n'))
             if m:
-                rows.append((int(m.group(1)), float(m.group(2)), m.group(3)))
+                rows.append((int(m.group(1)), float(m.group(2)), ROLE.sub('', m.group(3))))
     if not rows:
         return [], 0, 0
     tend = max(r[1] for r in rows)
@@ -161,7 +162,7 @@ def races(paths, window):
                 m = LINE.match(ln)
                 if m:
                     t = float(m.group(2))
-                    rows.append(('s', t, int(m.group(1)), m.group(3)))
+                    rows.append(('s', t, int(m.group(1)), ROLE.sub('', m.group(3))))
                     continue
                 m = goal.match(ln)
                 if m:
