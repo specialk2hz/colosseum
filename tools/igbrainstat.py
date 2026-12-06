@@ -26,7 +26,7 @@ import statistics
 import sys
 
 LINE = re.compile(r'^igbrain (\d+) ([\d.]+) (.*)$')
-ROLE = re.compile(r'^(Defense|Midfield|Offense)( \(help\))?: ')   # the role in front (2026-12-06): not part of the task
+ROLE = re.compile(r'^(Defense|Midfield|Offense)( \((help|runner)\))?: ')   # the role in front (2026-12-06): not part of the task
 KINDS = ['none', 're-arm', 'top-up', 'railgun trip', 'fight', 'chase', 'retreat', 'nearby', 'fight item', 'item']
 
 
