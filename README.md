@@ -466,6 +466,8 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 | `ig_botlibvars "ig_stack 1 ig_runnerarmed 1"` | CTF: only an armed bot runs for the flag; attackers take armor in their own half first (first 25 s of a life) | 69 |
 | `ig_botlibvars "ig_fclock 1"` | CTF: a defender who sees the enemy carrier chases only him until one of them dies | 70 |
 | `ig_botlibvars "ig_armrailfirst 1"` | CTF: once armed at its base, a bot takes the railgun trip before ammo top-ups and armor | 71 |
+| `ig_botlibvars "ig_droppednow 1 ig_planwaterstall 1.5"` | Bots stop standing on a dropped flag's old spot and get unstuck in water (`ig_stilllog 1` logs standstills) | 72 |
+| `ig_botlibvars "ig_planfcback 50 ig_fcdetour 100"` | CTF: the flag carrier takes no hook or item detour that leads away from home (`ig_fctrace 1` logs carriers) | 73 |
 | `ig_botlibvars "ig_taskfocus 1"` | CTF: bots returning our flag keep after it, shooting on the way, and only stop to fight our carrier | 66 |
 | `ig_botlibvars "ig_watersight 1"` | bots see through water only where the map makes its surface see-through (q2ctf1's pool is opaque) | 65 |
 | `ig_botlibvars "ig_altroutes 3 ig_wayswho 1"` | CTF: the ways across the middle are found at map load (the water included on q2ctf1); a carrier picks its way home by the situation -- route time, enemies seen and mates killed on each way, mates already on it, a lean of its own | 63 |

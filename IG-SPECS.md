@@ -115,6 +115,8 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 69 | brain libvars `ig_stack`, `ig_runnerarmed` (off) | the runner has a power weapon; attackers take armour in their half first (25 s a life) | brain | on 27914 | runner armed 58 -> 100%, armour 26 -> 42; h2h level |
 | 70 | brain libvar `ig_fclock` (off) | a defender that sees the enemy carrier locks on: only it, till it or the defender dies | brain | on 27914 | other enemies while locked 0%; h2h level |
 | 71 | brain libvar `ig_armrailfirst` (off) | the railgun trip from the base once armed, before ammo top-ups and armour | brain | on 27914 | q2ctf1 railgun pickups 4.7 -> 11 / 10 min |
+| 72 | brain libvars `ig_stilllog`, `ig_droppednow`, `ig_planwaterstall` (off) | the standstill watch, and the stalls it found: dropped flag, quad spot, the middle pool | brain | on 27914 | q2ctf1 6 matches: standstills 47 -> 19, 6 s+ 11 -> 3 (guards), pool 10 -> 0 |
+| 73 | brain libvars `ig_planfcback`, `ig_fcdetour`, `ig_fctrace` (off) | a carrier takes no hook and no item detour that leads away from home | brain | on 27914 | q2ctf1 3 matches: carrier turn-backs 31 -> 10; 24 x 2 level (captures 6.0 -> 6.6, n.s.) |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1262,6 +1264,42 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-73: the carrier keeps heading home (2026-12-06; brain libvars `ig_planfcback`, `ig_fcdetour`, ai_ig_plan.c, ai_ig_carrier.c)
+
+Billy, 27914: a carrier went down the ramp, then back toward their base. The carrier trace (`ig_fctrace 1`: every
+0.5 s per carrier, `igfc` -- position, route time home, goal, AI node, task, goal stack top) over 3 q2ctf1 matches:
+35 times a carrier's route time home rose 2.5+ s within 2 s outside the standoff (drops from their base to the lower
+level read the same and are left out, 31 then). 14 were planner hooks of 400+ units away from home: the score reads
+where a 1-2 s simulation ends, speed counting for a lot, so a fast hook the wrong way could win (a 915-unit ceiling
+hook took one 1100 units back). 13 were item detours: a carrier takes items within 0.5 s (stock), but the armour shards
+beside q2ctf1's middle corridor share a long area with it, so "1 away" by the route, the bot ran on past them and kept
+after them with home ever farther.
+- `ig_planfcback` (50, in 1/100 s): a carrier more than 3 s from home takes no hook whose simulation ends with home
+  more than that farther than now (IG_Plan, option loop).
+- `ig_fcdetour` (100): a carrier more than 3 s from home drops an item detour (Seek_NBG, Battle_NBG) when the item is
+  over that far, or home is over 1.5 x that farther than when the detour began; the item is avoided 10 s.
+  `ig_fcdetourlog 1`: `igfcdetour`.
+- 3 matches: turn-backs 31 -> 10 (hooks 14 -> 3, item detours 13 -> 2). 24 seeds each way (whole teams): captures
+  6.04 -> 6.58 / 10 min, frags, deaths, speed level (none significant). On 27914 from 2026-12-06.
+
+## IG-72: standstills (2026-12-06; brain libvars `ig_stilllog`, `ig_droppednow`, `ig_planwaterstall`, ai_ig_still.c)
+
+Billy, 27914: two bots stuck in the red base, gone before anything logged where. The standstill watch (`ig_stilllog 1`,
+diagnostic): a living bot that moved under `ig_stillrange` (32) units in `ig_stilltime` (3) s logs `igstill` -- place,
+area, how long, AI node, task, goal, route time, enemy, blocked time, speed, the chase line -- and `igstillroute` (the
+route's next three steps and a trace to the first). The start of the oddity check. What it found on q2ctf1:
+- Dropped flags: the item goal of a dropped flag stays where it was first seen; bots stood on the spot of a flag
+  already moved on. `ig_droppednow 1`: the goal follows the entity's current origin (be_ai_goal.c), and a returner
+  within 48 units of it for 2 s skips it for 10 s.
+- The quad's spot (IG-67): a bot on the spot with the quad gone marks it gone (on by default with `ig_quad`).
+- The middle pool ledge (-248 680 -40): bots, carriers too, sat 12-18 s at 0 u/s with a clear swim route, none with
+  the planner off. The planner's water hooks pinned them under the surface and fired again. `ig_planwaterstall` (1.5):
+  a bot in water (or afloat) that stays within 32 units that long gets the stock swim for 2 s, hook released. Speed
+  was the wrong test (afloat, they bobbed at 0-57 u/s). Tried and dropped: a dive or jump input after 1 s (pool stalls
+  10 -> 6), and no swim fire while slow (no effect).
+- 6 matches: standstills 47 -> 19, 6 s and longer 11 -> 3 (all defenders on guard spots, as meant), pool stalls
+  10 -> 0. On 27914 from 2026-12-06.
 
 ## IG-71: the railgun again (2026-12-06; brain libvar `ig_armrailfirst`, ai_ig_arm.c)
 
