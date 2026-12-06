@@ -114,6 +114,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 68 | brain libvar `ig_doorround` (off) | blocked by an open rotating door: round its free end, not into the slab | brain | on 27914 | q2ctf1 door blocks 291 -> 142 |
 | 69 | brain libvars `ig_stack`, `ig_runnerarmed` (off) | the runner has a power weapon; attackers take armour in their half first (25 s a life) | brain | on 27914 | runner armed 58 -> 100%, armour 26 -> 42; h2h level |
 | 70 | brain libvar `ig_fclock` (off) | a defender that sees the enemy carrier locks on: only it, till it or the defender dies | brain | on 27914 | other enemies while locked 0%; h2h level |
+| 71 | brain libvar `ig_armrailfirst` (off) | the railgun trip from the base once armed, before ammo top-ups and armour | brain | on 27914 | q2ctf1 railgun pickups 4.7 -> 11 / 10 min |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1261,6 +1262,21 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-71: the railgun again (2026-12-06; brain libvar `ig_armrailfirst`, ai_ig_arm.c)
+
+Billy, 27914: bots no longer went for the railgun. q2ctf1, 3 x 10 min: 4.7 railgun pickups / 10 min (9.7 on
+2026-12-01), 13 railgun trips against 304 rocket top-ups. The railgun trip (from the bot's own base, no route-time
+limit) started only when the bot needed nothing, which at the base hardly ever came now: spawns arm up and take
+armour there (`igrail`, `ig_armraildebug 1`; 28 looks in 3 matches); and the arm-up itself priced the railgun 2268 times,
+89% past its reach (`ig_armreach`, `ig_armreachpower`: the railgun is 8-10 s from a base). With `ig_armrailfirst 1`:
+a bot at its base with a power weapon takes the railgun trip though armour or health are still wanted (a look every
+0.5 s), and the top-up look takes the railgun before an ammo top-up unless rockets are under `ig_armrailrockets` (10).
+Railgun pickups 4.7 -> 11.0 / 10 min, captures 5.0 -> 5.3 (3 matches each). On 27914 from 2026-12-06.
+- Also (IG-70 fix, same day): a locked defender stood still under a carrier last seen in the air (the 3D distance to
+  the spot never came under 96). Now the spot is reached level with it, in its area, or `ig_fclocklast` (5) s on; then
+  it searches their base's hiding spots as returners do. Billy also saw one wait at the bottom of a q2ctf1 lift the
+  carrier had ridden up (the plat up, ~3.5 s): the ride is the quickest way there, left as is.
 
 ## IG-70: a defender locks on to the enemy carrier (2026-12-06; brain libvar `ig_fclock`, ai_ig_fclock.c)
 
