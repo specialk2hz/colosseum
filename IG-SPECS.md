@@ -112,6 +112,8 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 66 | brain libvar `ig_taskfocus` (off); diagnostic `ig_nodelog` | returners keep to the task, fighting only our carrier | brain | on 27914 | carriers lost 4.29 -> 3.40 |
 | 67 | brain libvar `ig_quad` (off) | CTF quad: runs from what bots saw (rough timing), alone or with a group; the holder leads a push | brain | on 27914 | q2ctf1 quad taken 0 -> ~3 per 10 min; h2h level |
 | 68 | brain libvar `ig_doorround` (off) | blocked by an open rotating door: round its free end, not into the slab | brain | on 27914 | q2ctf1 door blocks 291 -> 142 |
+| 69 | brain libvars `ig_stack`, `ig_runnerarmed` (off) | the runner has a power weapon; attackers take armour in their half first (25 s a life) | brain | on 27914 | runner armed 58 -> 100%, armour 26 -> 42; h2h level |
+| 70 | brain libvar `ig_fclock` (off) | a defender that sees the enemy carrier locks on: only it, till it or the defender dies | brain | on 27914 | other enemies while locked 0%; h2h level |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1259,6 +1261,34 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-70: a defender locks on to the enemy carrier (2026-12-06; brain libvar `ig_fclock`, ai_ig_fclock.c)
+
+Billy, 27914: a defender chasing the carrier stopped to deal with others in our base; a defender that sees the
+carrier should drop everything and chase it till it kills it or dies. With `ig_fclock 1` a defender (role Defense, or
+on the second defender's job) that sees an enemy carrying our flag (`ig_fclockfov` 120 deg, nothing in the way) locks
+on to it: no other enemy (BotFindEnemy; one it was fighting is dropped), the carrier chase (IG-61) armed or not, no
+item detours, before any arm-up or errand (first in BotLongTermGoal). Out of sight it runs to where it last saw the
+carrier, then on toward their stand. The lock ends when our flag is no longer carried (killed: dropped; captured) or
+the defender dies (AIEnter_Respawn). Chase line `after their carrier` / `after their carrier: last seen`.
+- q2ctf1, 3 x 10 min: 74 locks, ended by death 35, by the flag 38. Locked time (`ig_nodelog`): enemy the carrier 72%,
+  none (out of sight) 28%, anyone else 0%; retreat node (the chase run) 65%, seek 26%, fight 4%.
+- Head to head (48, `ig_fclockteam` 1/2): captures 3.00 vs 3.19, returns 8.98 vs 8.06, carriers lost 9.33 vs 10.19,
+  won 24 lost 21 drawn 3 (none significant). On 27914 from 2026-12-06. Unlike `ig_carrierfocus` (IG-67, worse),
+  defenders only, and held till a death. `ig_fclocklog 1`: `igfclock` lock / lost sight / end.
+
+## IG-69: the runner's kit (2026-12-06; brain libvars `ig_stack`, `ig_runnerarmed`, ai_ig_arm.c, ai_ig_carrier.c)
+
+Billy, 27914: flag runners went in with no armour and hardly a gun; turtling is a worry, but that is not how a
+player plays. Measured (`ig_runnerlog 1`: `igrunkit`, the runner's kit each time it commits to their flag; q2ctf1,
+3 x 10 min): 42% had no power weapon, 44% no armour, armour 26 on average, 23% with 50 or more.
+- `ig_runnerarmed 1`: only a bot with a power weapon can be the runner (none armed: no runner, the others' gate).
+- `ig_stack 1`: an attacker getting their flag, still in its own half, with armour under `ig_stackarmor` (50) is not
+  fit, so its arm-up takes armour as well (the arm-up's own reach and 30 s limits), for the first `ig_stackmax` (25) s
+  of its life only -- it never hangs about at home.
+- Same 3 matches: runner armed 100%, armour 42 on average, 50 or more 50%, none 37% (a mate took the base's). Head to
+  head (48, `ig_stackteam` 1/2 one team, both switches): captures 2.85 vs 3.52, carriers lost 7.65 vs 8.15, won 21
+  lost 25 drawn 2 (none significant). On 27914 from 2026-12-06: Billy's call on how a runner plays.
 
 ## IG-68: round a rotating door (2026-12-06; brain libvar `ig_doorround`, ai_ig_door.c)
 

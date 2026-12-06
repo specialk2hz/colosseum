@@ -463,6 +463,8 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 | `ig_botrolemenu 1` | CTF: a My Role row in the main menu and the `role` command: Auto, Defense, Midfield or Offense; the bots take the roles the humans leave | 62 |
 | `ig_botlibvars "ig_quad 1"` | CTF: bots sometimes go for the quad from what they saw (rough timing), alone or with others; the holder leads a push into their base | 67 |
 | `ig_botlibvars "ig_doorround 1"` | Bots blocked by an open rotating door walk round its free end | 68 |
+| `ig_botlibvars "ig_stack 1 ig_runnerarmed 1"` | CTF: only an armed bot runs for the flag; attackers take armor in their own half first (first 25 s of a life) | 69 |
+| `ig_botlibvars "ig_fclock 1"` | CTF: a defender who sees the enemy carrier chases only him until one of them dies | 70 |
 | `ig_botlibvars "ig_taskfocus 1"` | CTF: bots returning our flag keep after it, shooting on the way, and only stop to fight our carrier | 66 |
 | `ig_botlibvars "ig_watersight 1"` | bots see through water only where the map makes its surface see-through (q2ctf1's pool is opaque) | 65 |
 | `ig_botlibvars "ig_altroutes 3 ig_wayswho 1"` | CTF: the ways across the middle are found at map load (the water included on q2ctf1); a carrier picks its way home by the situation -- route time, enemies seen and mates killed on each way, mates already on it, a lean of its own | 63 |
