@@ -18,9 +18,13 @@ of the License, or (at your option) any later version.
 //   ig_botplan       0   1: the movement layer (IG-40 and the behaviours
 //                        folded into it in ig-0.5: IG-28, 31, 32, 35, 36, 38, 42)
 //   ig_botnav        0   1: the map-knowledge layer (IG-43, 44, 46)
+//   ig_botctf        ""  "name value ...": the CTF bots' brain switches (IG-57
+//                        on), set by the server repo's groups/ctf.cfg -- the
+//                        tested set, one place to read what is on
 //   ig_botlibvars    ""  "name value name value ...": any further libvars for
-//                        the Q3 brain, pushed after the above.  For tuning and
-//                        A/B tests (igbench --set ig_botlibvars ...), not play
+//                        the Q3 brain, pushed after the above (it wins).  For
+//                        tuning, A/B tests and logs (igbench --set
+//                        ig_botlibvars ...), not play
 //
 // With ig_bothook 0 the brain gets its own defaults back (bot_grapple 0,
 // offhandgrapple 0, no hook detection, the AAS file's costs): upstream.
@@ -29,6 +33,24 @@ of the License, or (at your option) any later version.
 #include "bot/bl_main.h"
 #include "bot/bl_botlib.h"
 #include "ig/ig.h"
+
+// "name value name value ...": each pair to the Q3 brain as a libvar
+static void IG_BotPushPairs(struct bot_library_s *lib, const char *pairs)
+{
+    char buf[MAX_STRING_CHARS], *name, *value;
+    const char *p = buf;
+
+    Q_strlcpy(buf, pairs, sizeof(buf));
+    while ((name = COM_Parse(&p)) && *name) {
+        char n[MAX_QPATH];
+
+        Q_strlcpy(n, name, sizeof(n));
+        value = COM_Parse(&p);
+        if (!*value)
+            break;
+        lib->funcs.BotLibVarSet(n, value);
+    }
+}
 
 void IG_BotLibVars(struct bot_library_s *lib)
 {
@@ -139,22 +161,8 @@ void IG_BotLibVars(struct bot_library_s *lib)
         lib->funcs.BotLibVarSet("cmd_grappleon", ctfhook ? "hookon" : IG_HOOKON);
         lib->funcs.BotLibVarSet("cmd_grappleoff", ctfhook ? "hookoff" : IG_HOOKOFF);
     }
-    {
-        cvar_t *extra = gi.cvar("ig_botlibvars", "", 0);
-        char buf[MAX_STRING_CHARS], *name, *value;
-        const char *p = buf;
-
-        Q_strlcpy(buf, extra->string, sizeof(buf));
-        while ((name = COM_Parse(&p)) && *name) {
-            char n[MAX_QPATH];
-
-            Q_strlcpy(n, name, sizeof(n));
-            value = COM_Parse(&p);
-            if (!*value)
-                break;
-            lib->funcs.BotLibVarSet(n, value);
-        }
-    }
+    IG_BotPushPairs(lib, gi.cvar("ig_botctf", "", 0)->string);      // the CTF bots' switches (groups/ctf.cfg)
+    IG_BotPushPairs(lib, gi.cvar("ig_botlibvars", "", 0)->string);  // tests and logs, pushed last: it wins
 }
 
 /*

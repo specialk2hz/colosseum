@@ -133,8 +133,29 @@ void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp)
 #define IG_HUD_ROLES    8                   // [0] unused: IG_RoleHudLine's 1..7
 #define IG_HUD_STRINGS  (IG_HUD_ROLES + IG_HUD_SPEEDS)
 
-static bool ig_hudoff_role[MAX_CLIENTS], ig_hudoff_speed[MAX_CLIENTS];
+static bool ig_hudoff_role[MAX_CLIENTS], ig_hudoff_speed[MAX_CLIENTS], ig_hudoff_team[MAX_CLIENTS];
 static bool ig_hudbar;                      // the bar this map carries the lines
+
+// ---- IG-74 `ig_hudteam 1` (Billy, 2026-12-07): the team's roles, a row each ----
+//
+// To watch the bots take the roles a human on Auto leaves them: down the right
+// edge, near the top, every player on the viewer's team in slot order
+// -- name, then the role: a bot's as its brain holds it, with what it is doing
+// for the team when that is something ("Offense, runner", "Midfield, cut off");
+// a human's as the HUD's role line reads ("Auto (Defense)").  The bots send
+// `ig_myrole <role> <tag>` on a change and every 5 s (ai_ig_roles.c).
+// It is the player's layout while nothing else wants it -- no scoreboard or
+// menu, alive, no intermission -- since a stat_string draws one line and CTF's
+// free stats below 32 are spent (slots 32+ need the protocol extensions, off
+// here): sent when it changes, when it takes the layout back, and every second
+// (unreliable).  `hudteam` toggles it for the player.  Needs `ig_hud 1`;
+// 0 (default): nothing sent or drawn.
+static int ig_botrole[MAX_CLIENTS], ig_bottag[MAX_CLIENTS];
+static char ig_teamrow[MAX_CLIENTS][48];
+static int ig_teamframe = -1;
+static bool ig_panelown[MAX_CLIENTS];
+static unsigned ig_panelhash[MAX_CLIENTS];
+static float ig_panelsent[MAX_CLIENTS];
 
 static bool IG_HudOn(void)
 {
@@ -146,10 +167,102 @@ static int IG_HudBase(void)
     return game.csr.end - IG_HUD_STRINGS;   // the top of the general range
 }
 
+static const char *const ig_hudroles[8] = { "", "Defense", "Midfield", "Offense",
+    "Auto (Defense)", "Auto (Midfield)", "Auto (Offense)", "Auto (watching)" };
+
+// the rows' texts, once a frame
+static void IG_HudTeamUpdate(void)
+{
+    // short (Billy, 2026-12-07: smaller, but whole words -- "Off" would puzzle a newcomer): 10-character names; a row
+    // is at most 10 + 1 + 16 ("Midfield cut off") = 27 characters
+    static const char *const tags[8] = { "", "runner", "carrier", "escort", "cut off", "return", "wait", "help D" };
+    static const char *const shortrole[8] = { "-", "Defense", "Midfield", "Offense", "Auto (Defense)", "Auto (Midfield)", "Auto (Offense)", "Auto (watching)" };
+    int i, line;
+    edict_t *e;
+    char *s;
+
+    if (ig_teamframe == level.framenum)
+        return;
+    ig_teamframe = level.framenum;
+    for (i = 0; i < game.maxclients && i < MAX_CLIENTS; i++) {
+        e = g_edicts + 1 + i;
+        s = ig_teamrow[i];
+        s[0] = 0;
+        if (!e->inuse || !e->client || e->client->resp.ctf_team < CTF_TEAM1)
+            continue;
+        if (e->flags & (FL_BOTCLIENT | FL_BOT)) {
+            // the name without the bot tag (`botnametag`, "[BOT]"): the role says it is a bot, and the tag took
+            // half of the 10 characters (Billy, 2026-12-07)
+            const char *tag = gi.cvar("botnametag", "[BOT]", 0)->string, *nm = e->client->pers.netname;
+            size_t tl = strlen(tag);
+            if (tl && !strncmp(nm, tag, tl))
+                for (nm += tl; *nm == ' '; nm++) ;
+            int r = ig_botrole[i] >= 1 && ig_botrole[i] <= 3 ? ig_botrole[i] : 0, t = ig_bottag[i] >= 1 && ig_bottag[i] < 8 ? ig_bottag[i] : 0;
+            Q_snprintf(s, sizeof(ig_teamrow[i]), "%-10.10s %s%s%s", nm, shortrole[r], t ? " " : "", t ? tags[t] : "");
+        } else {
+            line = IG_RoleHudLine(e);
+            Q_snprintf(s, sizeof(ig_teamrow[i]), "%-10.10s %s", e->client->pers.netname, shortrole[line > 0 && line < 8 ? line : 0]);
+        }
+        for (; *s; s++)                     // nothing that would end the layout's string
+            if (*s == '"' || *s == '\\')
+                *s = '\'';
+    }
+}
+
+// after G_SetStats' layout bit: the panel as the layout while nothing else has it
+static void IG_HudTeamPanel(edict_t *ent, int c)
+{
+    char s[640];
+    size_t len;
+    unsigned h = 5381;
+    int i, row = 0, team = ent->client->resp.ctf_team;
+    bool own = gi.cvar("ig_hudteam", "0", 0)->integer != 0 && !ig_hudoff_team[c] && team >= CTF_TEAM1 &&
+               ent->health > 0 && !level.intermission_framenum && !ent->client->chase_target &&
+               !(ent->client->ps.stats[STAT_LAYOUTS] & LAYOUTS_LAYOUT);
+
+    if (!own) {
+        ig_panelown[c] = false;
+        return;
+    }
+    IG_HudTeamUpdate();
+    // on the right (Billy, 2026-12-07): rows are at most 27 characters, 216 pixels, ending 4 in
+    Q_strlcpy(s, "xr -220 yt 48 string2 \"Roles\"", sizeof(s));
+    for (i = 0; i < game.maxclients && i < MAX_CLIENTS && row < 10; i++)
+        if (ig_teamrow[i][0] && g_edicts[1 + i].client->resp.ctf_team == team) {
+            len = strlen(s);
+            Q_snprintf(s + len, sizeof(s) - len, " yt %d string \"%s\"", 58 + 8 * row++, ig_teamrow[i]);
+        }
+    for (i = 0; s[i]; i++)
+        h = h * 33 + (unsigned char) s[i];
+    ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
+    if (!ig_panelown[c] || h != ig_panelhash[c] || level.time - ig_panelsent[c] >= 1 || level.time < ig_panelsent[c]) {
+        gi.WriteByte(svc_layout);
+        gi.WriteString(s);
+        gi.unicast(ent, !ig_panelown[c] || h != ig_panelhash[c]);   // reliable when it changed or came back
+        ig_panelhash[c] = h;
+        ig_panelsent[c] = level.time;
+    }
+    ig_panelown[c] = true;
+}
+
+// `ig_myrole <role> <tag>` from a Q3 bot (ignored from people): its role and what it does for the team
+static bool IG_HudBotRole(edict_t *ent, const char *cmd)
+{
+    int i = (int)(ent - g_edicts) - 1, r = 0, t = 0;
+
+    if (Q_stricmp(cmd, "ig_myrole"))
+        return false;
+    // (the brain's commands reach the game as the name and ONE argument: gi.args())
+    if (i >= 0 && i < MAX_CLIENTS && (ent->flags & (FL_BOTCLIENT | FL_BOT)) && sscanf(gi.args(), "%d %d", &r, &t) == 2) {
+        ig_botrole[i] = r;
+        ig_bottag[i] = t;
+    }
+    return true;
+}
+
 void IG_HudBar(struct statusbar_s *sb)
 {
-    static const char *const roles[IG_HUD_ROLES] = { "", "Defense", "Midfield", "Offense",
-        "Auto (Defense)", "Auto (Midfield)", "Auto (Offense)", "Auto (watching)" };
+    const char *const *roles = ig_hudroles;
     char s[32];
     int i;
 
@@ -184,6 +297,7 @@ void IG_HudBar(struct statusbar_s *sb)
     sb_layout(sb, "yb", -60);
     sb_stat_string(sb, SID_IG_SPEED);
     sb_endif(sb);
+
 }
 
 // the crosshair id line (the name of the player aimed at) is drawn at yb -58,
@@ -201,6 +315,7 @@ void IG_HudStats(edict_t *ent)
     G_SetStat(ent, SID_IG_SPEED, 0);
     if (!ig_hudbar || c < 0 || c >= MAX_CLIENTS || !ent->client || (ent->flags & (FL_BOTCLIENT | FL_BOT)))
         return;
+    IG_HudTeamPanel(ent, c);
     if (ent->client->chase_target)          // a chase camera shows the chased player's own
         return;
     if (!ig_hudoff_role[c] && (line = IG_RoleHudLine(ent)) > 0)
@@ -219,7 +334,7 @@ void IG_HudClear(edict_t *ent)
     int c = (int)(ent - g_edicts) - 1;
 
     if (c >= 0 && c < MAX_CLIENTS)
-        ig_hudoff_role[c] = ig_hudoff_speed[c] = false;
+        ig_hudoff_role[c] = ig_hudoff_speed[c] = ig_hudoff_team[c] = false;
 }
 
 // `hudrole` / `hudspeed` [0|1]: no argument toggles
@@ -229,7 +344,11 @@ bool IG_HudCommand(edict_t *ent, const char *cmd)
     const char *a, *what;
     int c = (int)(ent - g_edicts) - 1;
 
-    if (!Q_stricmp(cmd, "hudrole"))
+    if (IG_HudBotRole(ent, cmd))
+        return true;
+    if (!Q_stricmp(cmd, "hudteam"))
+        off = ig_hudoff_team, what = "Team roles";
+    else if (!Q_stricmp(cmd, "hudrole"))
         off = ig_hudoff_role, what = "Role";
     else if (!Q_stricmp(cmd, "hudspeed"))
         off = ig_hudoff_speed, what = "Speed";

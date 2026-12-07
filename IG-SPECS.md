@@ -3,7 +3,7 @@
 The fork's own requirements, numbered like upstream's `SPECS.md`. Each row: the requirement,
 why, and how it is tested. Every switch defaults to upstream behaviour.
 
-## Index: every IG number and where it stands (2026-11-27)
+## Index: every IG number and where it stands (2026-12-07)
 
 **The goal:** a Quake 2 instagib server whose bots move like a seasoned player (fast, varied, never
 scripted-looking) without changing the other modes. New work is a switch, off by default, reset in
@@ -15,6 +15,10 @@ folded into it (IG-28, 31, 32, 35, 36, 38, 42); the planner runs with or without
 it: runs and strafe hops only, no hook options), the hook moves and climbs need the bots' hook. `ig_botnav` -- the map knowledge, read at map
 load: IG-43 (with the hook), 44, 46. A folded behaviour has no switch of its own; it keeps its brain libvar
 as a **kill switch** for tests, set with `ig_botlibvars` (pushed last, it wins):
+
+**CTF (2026-12-07):** every CTF switch that is on lives in the server repo's `colosseum/groups/ctf.cfg` -- game cvars
+and the brain switches in `ig_botctf` -- and 27914 runs from it; "on 27914" below means it is in that file. Logs and
+test aids stay out of it (27914 adds them with `ig_botlibvars`).
 
 | Kill switch (libvar, 0 = off) | Folded behaviour | IG |
 |---|---|---|
@@ -117,6 +121,11 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 71 | brain libvar `ig_armrailfirst` (off) | the railgun trip from the base once armed, before ammo top-ups and armour | brain | on 27914 | q2ctf1 railgun pickups 4.7 -> 11 / 10 min |
 | 72 | brain libvars `ig_stilllog`, `ig_droppednow`, `ig_planwaterstall` (off) | the standstill watch, and the stalls it found: dropped flag, quad spot, the middle pool | brain | on 27914 | q2ctf1 6 matches: standstills 47 -> 19, 6 s+ 11 -> 3 (guards), pool 10 -> 0 |
 | 73 | brain libvars `ig_planfcback`, `ig_fcdetour`, `ig_fctrace` (off) | a carrier takes no hook and no item detour that leads away from home | brain | on 27914 | q2ctf1 3 matches: carrier turn-backs 31 -> 10; 24 x 2 level (captures 6.0 -> 6.6, n.s.) |
+| 74 | cvar `ig_hudteam` (off; with `ig_hud`); commands `hudteam`, `ig_myrole` (bots) | the team roles panel: every player on your team, top right, with role and what a bot does for the team | game | on 27914 | -- |
+| 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
+| 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
+| 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 78 | brain libvars `ig_runnerquad`, `ig_quadany` (off) | the quad for anyone on offense: the holder may run, the runner may fetch it, a carrier takes it on the way home | brain | on 27914 | holders taking their flag 16 -> 22 / 12 matches; captures level |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
 | 46 | `ig_botgapjumps` | routes jump gaps: bspc's gap jumps priced at their flight, missing ones added | movement | folded: ig_botnav | q2rdm11 pad-to-walkway drill 4/144 -> 165/165 finished; route from the pad landing 9.5 -> 3.3 s; 28 maps x 4: everything level |
@@ -1264,6 +1273,94 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-78: the quad for anyone on offense (2026-12-07; brain libvars `ig_runnerquad`, `ig_quadany`, ai_ig_carrier.c, ai_ig_quad.c)
+
+Billy: the quad holder can be anyone on offense, the carrier included -- a carrier with the quad has the edge. Before,
+the quad holder never ran for the flag (it led a push) and the runner and carriers never went for the quad (IG-67).
+- `ig_runnerquad 1`: the quad holder may be the flag runner and is picked first (its route time counted
+  `ig_runnerquadmul`, 0.5, of itself); it still fights its way in (no grab-and-go), the push's escorts with it.
+- `ig_quadany 1`: the runner may make a quad run like any attacker; a carrier takes the quad on its way home when the
+  team thinks it is up, it is within `ig_quadfcreach` (4) s of route and the detour costs at most `ig_quadfcdetour`
+  (3) s against the straight way home (`igquad ... carrier:` with `ig_quadlog 1`; the chase line: "quad on the way
+  home").
+- 12 q2ctf1 matches each (seeds 101-112, 27914's set): quad holds 55 -> 68, of them took their flag while holding it
+  16 -> 22, captured 4 -> 5; captures 7.25 -> 7.25 / 10 min, frags, carriers killed level. Carriers' quad detours: 2
+  in 12 matches (the quad is rarely up near a carrier's way home). `ig_runnerquad` alone: holds 42, with the flag 10,
+  captured 1 (small counts, none significant). On 27914 from 2026-12-07.
+
+## IG-77: the interceptors (2026-12-07; brain libvars `ig_interceptors`, `ig_cutoffroute`, ai_ig_roles.c)
+
+Billy: keep a defender home, but then the midfield must intercept better. While an enemy carried our flag, midfielders
+spent 59% of their time topping up or re-arming and 4% on the cut-off (IG-58), which made 1 of 135 carrier kills
+(6 q2ctf1 matches).
+- `ig_interceptors N` (2): while an enemy carries our flag, every second each team picks the N armed bots that reach a
+  cut-off spot soonest -- any role but Defense and the second defender's job, never our carrier, never the flag
+  runner, at least one attacker left on its task, an attacker counted `ig_interceptattack` (1) s slower so
+  midfielders go first. They head there before any errand (BotLongTermGoal, before the arm-up).
+- `ig_cutoffroute 1`: the spot is on the carrier's own route home -- its route's reachabilities walked from where it
+  was last known (its own sighting, a call-out, IG-76, or else our stand at the flag's taking) to their stand, the
+  first step the bot gets to before it (`ig_cutoffslack`, 0.5 s).
+- 12 matches each against the same set without them: cut-off kills 2 -> 19 (11 by attackers, 8 by midfielders),
+  carriers killed 21.9 -> 16.1 / 10 min (the defender no longer chases across the map, IG-75), captures 6.58 -> 7.67,
+  home flag unguarded 22.6 -> 19.6%. The first version took the runner and attackers alike: bots going for their flag
+  while ours was carried and theirs home fell from 3+ in 91% of the time to 52%; with the rules above 77% (none: 2 ->
+  1%).
+- Does the bot know where to go (Billy asked for proof)? 12 matches, `ig_interceptlog 2` (`igcut` a line per
+  interceptor a second; `ig_interceptlog 1`: `igintercept`, the picks): of 1,654 cut-off spots the carrier came past
+  78%; of 511 interceptor runs, 53% got in front of the carrier (nearer its home, within 700 units). Head on, the
+  interceptor killed it 24% of the time: the fight is the gap now, not the place.
+- Tried and removed: the carrier counted 25% faster and the bot 0.5 s early (`ig_cutoffcarrier`, `ig_cutoffslack
+  -50`): in front 53 -> 43%; interceptors dropping their errand (`ig_cutofferrand`): 45%, captures 7.25 -> 8.67
+  (n.s.); `ig_interceptfirst` (an armed midfielder's own cut-off before errands): superseded by this. On 27914 from
+  2026-12-07.
+
+## IG-76: carrier call-outs (2026-12-07; brain libvar `ig_calls`, ai_ig_callout.c)
+
+Billy: in the 56k days teams called the carrier out with binds; he likes them made automatically. A bot that sees the
+enemy carrier says where in team chat, `ig_calldelay` (0.7) s later, at most one call every `ig_calls` (3) s a team;
+its mates note the carrier there in their memories (unless they saw it since), which the interceptors (IG-77) and the
+returners' hunt use; human teammates read the same line.
+- The words are Threewave's `%l`, said of the carrier's spot: the landmark item reachable soonest within `ig_callnear`
+  (3) s of route -- one in sight before one out of it, importance only between two within `ig_calltie` (0.5) s --
+  "above"/"below" it or "near", "the red"/"the blue" when the map has two, "in the water" first: `FC near the blue
+  Rocket Launcher`, `FC above the Grenade Launcher`. Armour by its colour, a team's after it: `FC near the Yellow Armor
+  in the red base`. No flags as landmarks and no call while the carrier is within `ig_callstand` (512) units of our
+  stand: the grab is announced already.
+- Billy's corrections, in order: zones and heights first (`FC mid low left`, heights by thirds of the map) read wrong
+  -- q2ctf1's middle floor came out "low"; Threewave's own pick named the BFG in the pool from the centre floor (seen
+  through the water, the most important item); the first call was always "near the Red Flag".
+- 3 matches: 238 calls, the landmark a median 392 units from the carrier (90%: 759), no BFG calls. 12 matches with and
+  without: half the cut-off plans came from a call (1,374 of 2,763); cut-off kills 25 vs 26, carriers killed 15.6 vs
+  15.7, captures 7.75 vs 7.58 (level: the flag's taking predicts the carrier's way home about as well). Exact positions
+  passed silently (`ig_callout`) were tried first and removed. `ig_calllog 1`: `igcall`. On 27914 from 2026-12-07.
+
+## IG-75: the defender chases to the middle, one stays home (2026-12-07; brain libvars `ig_fclockmid`, `ig_fclockone`, ai_ig_fclock.c)
+
+Billy: as a defender he chased only so far -- not the fastest, but the best aim and defense -- and dropped back if the
+carrier was not dead by then; to the middle, but no further. The lock-on (IG-70) had no limit, so a defender followed
+the carrier into their base.
+- `ig_fclockmid` (0.5): the lock holds while the carrier (where last seen) and the defender are within that part of
+  the way from our stand to theirs, along the line between the stands; past it the defender goes home and locks again
+  only once the carrier is back inside (`ig_fclocklog 1`: "end: leash, back home").
+- `ig_fclockone 1`: once the carrier is out of our base, only the defender nearest it stays locked; the other goes
+  back ("end: the other defender chases").
+- 12 matches: the defenders' farthest point 0.52 of the way; 102 locks ended at the line. With the interceptors
+  (IG-77): home flag unguarded 22.6 -> 19.6%, defender kills of carriers 46 -> 25 (the rest fall to the cut-off). A
+  leash by route time (`ig_fclockleash`, 10 s) was tried first and removed: q2ctf1's routes are long-winded. On 27914
+  from 2026-12-07.
+
+## IG-74: the team roles panel (2026-12-07; cvar `ig_hudteam`, src/ig/ig_hud.c; brain ai_ig_roles.c)
+
+Billy wanted to see the bots' roles change with his Auto role. `ig_hudteam 1` (CTF, with `ig_hud`): top right, under
+"Roles", a row per player on your team, in slot order: the name (10 characters, without the bot tag) and the role in
+whole words -- a bot's as its brain holds it, with what it does for the team when that is something (`runner`,
+`carrier`, `escort`, `cut off`, `return`, `wait`, `help D`), a human's as the HUD's role line reads (`Auto
+(Defense)`). The bots send `ig_myrole <role> <tag>` on a change and every 5 s. It is the player's layout while nothing
+else wants it (no scoreboard or menu, alive, no intermission): a `stat_string` draws one line and CTF's free stats
+below 32 are spent (slots 32+ need the protocol extensions, off on our servers) -- sent when it changes, when it takes
+the layout back, and every second. `hudteam` turns it off or on for the player. Placement and wording are Billy's:
+right side, no abbreviations ("Off" would puzzle a newcomer). On 27914 from 2026-12-07.
 
 ## IG-73: the carrier keeps heading home (2026-12-06; brain libvars `ig_planfcback`, `ig_fcdetour`, ai_ig_plan.c, ai_ig_carrier.c)
 
