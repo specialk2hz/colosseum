@@ -1312,8 +1312,11 @@ spent 59% of their time topping up or re-arming and 4% on the cut-off (IG-58), w
   interceptor killed it 24% of the time: the fight is the gap now, not the place.
 - Tried and removed: the carrier counted 25% faster and the bot 0.5 s early (`ig_cutoffcarrier`, `ig_cutoffslack
   -50`): in front 53 -> 43%; interceptors dropping their errand (`ig_cutofferrand`): 45%, captures 7.25 -> 8.67
-  (n.s.); `ig_interceptfirst` (an armed midfielder's own cut-off before errands): superseded by this. On 27914 from
-  2026-12-07.
+  (n.s.); `ig_interceptfirst` (an armed midfielder's own cut-off before errands): superseded by this; the ambush
+  (`ig_ambush 4`: an interceptor that reached its spot held it 4 s, looking back along the carrier's route) -- 12
+  matches each on the full set: head-on meetings 51% both, interceptor kills the carrier 20% both, nothing within
+  15 s 31 -> 33%; carriers killed 16.2 -> 14.1 / 10 min (n.s.). In a third of the head-on meetings nothing happens
+  within 15 s; whether they can see each other (levels, walls) is not known. On 27914 from 2026-12-07.
 
 ## IG-76: carrier call-outs (2026-12-07; brain libvar `ig_calls`, ai_ig_callout.c)
 
