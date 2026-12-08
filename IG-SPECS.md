@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 83 | brain libvar `ig_plandropland` (off) | Billy's quick way down a drop: off toward the landing spot, the hook at the floor there in the air, held to the floor | movement (planner) | on 27914 | red ledge drill 2.9 -> 2.0 s (Billy 2.0), no fall damage; 12 matches level |
 | 82 | brain libvar `ig_fallprice` (off) | drops priced at Quake 2's fall damage, not Quake III's: q2ctf1's red rockets-and-cells ledge no longer a dead end | navigation (botlib, map load) | on 27914 | red ledge pickups 68 -> 150 (blue 175 -> 150); captures, fall damage level / 12 matches |
 | 81 | brain libvars `ig_quadarmed`, `ig_quadtime` (off) | the quad only for armed bots (power weapon, super shotgun) or a group run; runs leave early to meet its return; no carrier detour home (`ig_quadfcreach 0`) | brain | on 27914 | not-armed quad pickups 20 -> 12 (all on runs), flag taken while the quad lasts 42 -> 52%; captures level / 12 matches |
 | 80 | `ig_chasemodes` (off) | chase camera modes outside OSP: Classic, Smooth, Over-the-shoulder, In-eyes, Butt-cam (`chasemode`); mouse orbits, forward/back zoom | game (src/ig/ig_chase.c) | on 27914 | for spectators; no bench |
@@ -1277,6 +1278,26 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-83: the quick way down (2026-12-08; brain libvar `ig_plandropland`, ai_ig_plan.c)
+
+B7, items on ledges; Billy asked for a quick hook down off them. His recording (work/billy-ctf1-grapple-down-2026-11-29.log,
+the second of three): off q2ctf1's red rockets-and-cells ledge he jumps off the open (north) side at ~360 u/s, fires in
+the air, the hook bites the floor where he lands, held to the floor: 1.3 s from the edge, 2.0 s from (815 123 824).
+Drill (IG-43's route mode, one bot, peace, `ig_paddrillstart 815_123_824_70 ig_paddrillgoal 937_462_520`): grapple-downs
+on (IG-51) median 2.9 s, a plain drop 2.0 s (4 health). Why (`ig_plandebug 7`): the navigation's way off is the ledge's
+east end (bspc made no drop over the north side), the grapple-down aims were that drop's landing -- hidden behind the
+ledge's own edge from where the bot stands -- so the forced hook was a ceiling slingshot east, 250 units past and back.
+The simulation moved along the route until the fire, so a run at a spot off the route was not an option at all.
+- `ig_plandropland 1`: at a drop (on the ground, or in the air over one), aims at the floor spots where the bot wants to
+  be -- the goal if it is below, and the route's points below the drop within `ig_plandroplandpath` (900) units, 96 to
+  `ig_plandroplandreach` (700) across (beyond the 0.6 s cap on other drop hooks: the simulation prices the flight). Each
+  gives three options: toward the spot (a jump from the ground), the hook fired 1, 2 or 3 thinks on, aimed from where
+  the bot is then, held to the floor (`lead` in the option; no sight test, the simulation flies the hook from the fire).
+- Drill: median 2.9 -> 2.0 s (quartiles 2.2-3.1 -> 1.9-2.0), ~1000 runs each, no fall damage. It still hops east along
+  the ledge before the fire where Billy goes straight off the north side; the time already matches his.
+- 12 q2ctf1 matches each (seeds 101-112): captures 6.92 -> 7.33, carriers killed 14.7 -> 16.5 / 10 min, fall damage
+  1.58 -> 1.73 hp/min, frags, hooks, speed level (none significant).
 
 ## IG-82: drops at Quake 2's fall price (2026-12-08; brain libvar `ig_fallprice`, botlib/be_ig_jump.c)
 
