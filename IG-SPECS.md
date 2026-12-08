@@ -3,7 +3,7 @@
 The fork's own requirements, numbered like upstream's `SPECS.md`. Each row: the requirement,
 why, and how it is tested. Every switch defaults to upstream behaviour.
 
-## Index: every IG number and where it stands (2026-12-07)
+## Index: every IG number and where it stands (2026-12-08)
 
 **The goal:** a Quake 2 instagib server whose bots move like a seasoned player (fast, varied, never
 scripted-looking) without changing the other modes. New work is a switch, off by default, reset in
@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 79 | brain libvars `ig_escortfirst`, `ig_escortahead`, `ig_escortjoin` (off) | B6 helpers: the escort goes before errands and meets our carrier ahead on its way home; a free armed bot joins it for 15 s | brain | on 27914 | mate in sight of our carrier 31 -> 32%; captures, returns, carriers killed level / 12 matches |
 | 78 | brain libvars `ig_runnerquad`, `ig_quadany` (off) | the quad for anyone on offense: the holder may run, the runner may fetch it, a carrier takes it on the way home | brain | on 27914 | holders taking their flag 16 -> 22 / 12 matches; captures level |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
 | 47 | `ig_botfastjumps` | momentum jumps: gaps cleared only with speed, offered when fast, planned from 250 u/s; Billy's lip slingshot before them | movement | folded: ig_botnav (ig-0.5, Billy approved it 2026-11-28) | q2rdm11 walkway end jumped 46 -> 86%; ztn2dm3 ledge: column hits 91 -> 0%, lip slingshots 0.2 -> 0.88/try; 28 maps level; taken 0.02/bot-min in fights |
@@ -1273,6 +1274,28 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-79: helpers with our carrier (2026-12-08; brain libvars `ig_escortfirst`, `ig_escortahead`, `ig_escortjoin`, ai_ig_roles.c)
+
+B6. Billy: helpers meet our carrier on its way home -- mostly for the look of a team working together. Measured first
+(q2ctf1, 12 matches, `igesc` lines from `ig_fctrace 1`: the carrier's mates within `ig_escortnear` 800 units every
+0.5 s, with role, job, distance, sight): our carrier had a mate in sight 31% of its time, half of them defenders at
+home; escorting midfielders were 2% of those mates. The escort job (IG-58) is rare: two thirds of the carrier's time is
+a standoff, when the midfielder returns our flag, and a team has about one midfielder (0.19 escorts at a time); while
+it was the job, the midfielders escorted 22% of the time and were on item errands 54%.
+- `ig_escortfirst 1`: an armed bot on the escort job escorts before any top-up or railgun trip (BotLongTermGoal, ahead
+  of the arm-up); unarmed, it re-arms first.
+- `ig_escortahead 1`: the escort walks the carrier's own way home (its chosen way, ig_altroutes, then our stand) and
+  goes to the first step at least `ig_escortlead` (1) s ahead of the carrier that it reaches no later than the carrier
+  (+ `ig_escortslack` 50 hundredths), every 0.5 s; none (it is behind): it follows the carrier as before.
+- `ig_escortjoin S` (15): once a second a team picks up to `ig_escortjoinmax` (1) helpers while our carrier is out of
+  our base: an armed bot -- not Defense, the runner, an interceptor or the base helper, on no job or the wait job --
+  that reaches such a spot within `ig_escortjoinreach` (5) s, the soonest. It keeps with the carrier S s or till the
+  carrier is home or gone. The roles panel shows it as escort; `ig_escortjoinlog 1`: igjoin lines.
+- 12 q2ctf1 matches each (seeds 101-112, 27914's set): first + ahead: escort-job mates in sight 0.7 -> 1.9% of carrier
+  time, captures 7.25 -> 7.42, carriers killed 15.5 -> 16.9 / 10 min (n.s.). All three: about 9 joins a match, captures
+  7.25 -> 7.25, returns 12.8 -> 11.5, carriers killed 15.5 -> 16.0 (n.s.). Tried: returners as helpers too -- mate in
+  sight 31 -> 38%, but returns 12.8 -> 10.1 (clear), so returners keep returning. On 27914 from 2026-12-08.
 
 ## IG-78: the quad for anyone on offense (2026-12-07; brain libvars `ig_runnerquad`, `ig_quadany`, ai_ig_carrier.c, ai_ig_quad.c)
 
