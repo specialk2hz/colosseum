@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 82 | brain libvar `ig_fallprice` (off) | drops priced at Quake 2's fall damage, not Quake III's: q2ctf1's red rockets-and-cells ledge no longer a dead end | navigation (botlib, map load) | on 27914 | red ledge pickups 68 -> 150 (blue 175 -> 150); captures, fall damage level / 12 matches |
 | 81 | brain libvars `ig_quadarmed`, `ig_quadtime` (off) | the quad only for armed bots (power weapon, super shotgun) or a group run; runs leave early to meet its return; no carrier detour home (`ig_quadfcreach 0`) | brain | on 27914 | not-armed quad pickups 20 -> 12 (all on runs), flag taken while the quad lasts 42 -> 52%; captures level / 12 matches |
 | 80 | `ig_chasemodes` (off) | chase camera modes outside OSP: Classic, Smooth, Over-the-shoulder, In-eyes, Butt-cam (`chasemode`); mouse orbits, forward/back zoom | game (src/ig/ig_chase.c) | on 27914 | for spectators; no bench |
 | 79 | brain libvars `ig_escortfirst`, `ig_escortahead`, `ig_escortjoin` (off) | B6 helpers: the escort goes before errands and meets our carrier ahead on its way home; a free armed bot joins it for 15 s | brain | on 27914 | mate in sight of our carrier 31 -> 32%; captures, returns, carriers killed level / 12 matches |
@@ -1276,6 +1277,28 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-82: drops at Quake 2's fall price (2026-12-08; brain libvar `ig_fallprice`, botlib/be_ig_jump.c)
+
+B7, items on ledges. With `ig_itemlog 1` (every pickup with its spot): q2ctf1's two rockets-and-cells ledges (one above
+each base's super shotgun, mirrors) were taken 7.8 and 7.7 times a 10-minute match on the blue side, 3.0 and 2.8 on the
+red, almost all on top-up and re-arm errands. Errand log (`ig_armdebug 1`, 6 matches): 63 errands for the blue ledge,
+11 for the red. Candidate log (`ig_armdebug 3`: every top-up candidate's route there, on to the task and the detour):
+getting up either ledge ~3.5 s, but from the red ledge on to the task 6.9 s against 3.8 -- the errand's 5 s detour cap
+cut it. The navigation file (scratchpad aasreach.py: the reachabilities out of an area): each ledge has a 240-unit drop;
+blue's lands in water, 0.8 s; red's on the floor, 8.6 s -- bspc prices walk-offs as Quake III's falls (rs_falldamage5
+and 10 past its fall deltas), where Quake 2 takes about 4 health for that drop.
+- `ig_fallprice P` (hundredths of a second a point of damage; 10 in CTF): at map load, every walk-off-ledge drop holding
+  those penalties (not into water or onto a pad, not a lift shaft's: IG_ShaftDropsAtLoad) is priced as the walk-off and
+  the fall plus P for each point of Quake 2 fall damage at the landing (speed from the fall, delta v^2/10000, damage
+  (delta - 30)/2 past 30, as p_view.c). q2ctf1: 180 drops repriced (one of 184 units that hurts nothing was 7.5 s, now
+  0.8). `ig_liftdebug 1` lists them (igfall). The planner still prices the real landing (IG-51 `ig_planfall`) and
+  grapples down where a plain drop hurts.
+- 12 q2ctf1 matches each (seeds 101-112, the full set): red ledge pickups 68 -> 150, blue 175 -> 150, power shields 40 ->
+  28; captures 7.25 -> 6.92, carriers killed 16.0 -> 14.7 / 10 min, fall damage 1.46 -> 1.58 hp/min, frags level (none
+  significant). Every map's drops change with it: the instagib and Deathmatch sets keep it off until benched there.
+- Next (Billy): his quick way off the red ledge (recording work/billy-ctf1-grapple-down-2026-11-29.log, the second:
+  a jump forward, the hook ahead and down, on the floor 1.3 s after leaving the ledge, ~360 u/s) against the bots'.
 
 ## IG-81: the quad, armed and on time (2026-12-08; brain libvars `ig_quadarmed`, `ig_quadtime`, ai_ig_quad.c)
 
