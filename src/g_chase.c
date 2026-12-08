@@ -41,6 +41,8 @@ void UpdateChaseCam(edict_t *ent)
     }
 
     targ = ent->client->chase_target;
+    if (IG_ChaseCam(ent, targ))   // IG: IG-80 the chase camera modes (ig_chasemodes)
+        goto ig_chaseline;   // IG
 
     VectorCopy(targ->s.origin, ownerv);
 
@@ -157,6 +159,7 @@ void UpdateChaseCam(edict_t *ent)
     ent->client->ps.pmove.pm_flags |= PMF_NO_PREDICTION;
     gi.linkentity(ent);
 
+ig_chaseline:   // IG: IG-80
     // Under ctf the chased player's name is a unicast layout rather than a
     // statusbar element: CTF's bar has no slot 16 element and the slot is
     // unmapped for that ruleset (g_stats.h), which is the honest expression of

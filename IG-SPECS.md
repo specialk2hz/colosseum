@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 80 | `ig_chasemodes` (off) | chase camera modes outside OSP: Classic, Smooth, Over-the-shoulder, In-eyes, Butt-cam (`chasemode`); mouse orbits, forward/back zoom | game (src/ig/ig_chase.c) | on 27914 | for spectators; no bench |
 | 79 | brain libvars `ig_escortfirst`, `ig_escortahead`, `ig_escortjoin` (off) | B6 helpers: the escort goes before errands and meets our carrier ahead on its way home; a free armed bot joins it for 15 s | brain | on 27914 | mate in sight of our carrier 31 -> 32%; captures, returns, carriers killed level / 12 matches |
 | 78 | brain libvars `ig_runnerquad`, `ig_quadany` (off) | the quad for anyone on offense: the holder may run, the runner may fetch it, a carrier takes it on the way home | brain | on 27914 | holders taking their flag 16 -> 22 / 12 matches; captures level |
 | 48 | `ig_botplanclimb` | climbs as planner moves: fired on the run, let go by the sim | hook | folded: ig_botplan (ig-0.5, Billy approved it 2026-11-28) | 4 maps: standstill fires 71 -> 15%, speed at the fire 0 -> 285 u/s, climbs landing up top ~280 -> ~390; 28 maps level; LMCTF: hooks that climbed -2.7 pts, so OSP only |
@@ -1274,6 +1275,24 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-80: chase camera modes (2026-12-08; game cvar `ig_chasemodes`, command `chasemode`, src/ig/ig_chase.c)
+
+Billy: his OSP mod had several viewpoints, and LMCTF's observers had a smooth movie-like chase and a camera looking
+backwards from the player (fun when defenders chase a flag thief). Threewave CTF has one chase camera, 30 units behind
+the eyes; OSP Tourney's chase (look-around, zoom, in-eyes) is in the tree but only under OSP. LMCTF 5.2 had a smooth
+camera and a reverse one, compiled out by 6.0; nothing taken from it (no licence).
+- `ig_chasemodes 1`: a chasing spectator (outside OSP Tourney) cycles modes with `chasemode`, or names one
+  (`classic`, `smooth`, `shoulder`, `eyes`, `butt`): Classic (upstream's); Smooth (110 units back, 24 up, gliding a
+  third of the way each frame, looking just ahead of the player; snaps on a new target or a jump over 600 units);
+  Over-the-shoulder (48 back, 18 right, along the player's view); In-eyes (12 units in front of the eyes, the player's
+  view, as OSP's); Butt-cam (at the player's back, looking backwards). Every camera is kept off walls by a trace from
+  the player.
+- Look-around, as OSP's chase: the mouse orbits the camera round the player (all but In-eyes), forward/back zoom
+  (-20..300 units). A new mode starts centred. Classic without look-around runs upstream's code untouched; the death
+  view is upstream's in every mode.
+- Hooks: UpdateChaseCam (g_chase.c) asks IG_ChaseCam first, the chase line is sent as before; ClientThink's chase
+  branch passes the command to IG_ChaseControls.
 
 ## IG-79: helpers with our carrier (2026-12-08; brain libvars `ig_escortfirst`, `ig_escortahead`, `ig_escortjoin`, ai_ig_roles.c)
 

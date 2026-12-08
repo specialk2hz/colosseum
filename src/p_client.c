@@ -3934,6 +3934,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
         // comment calls it the frame-to-frame delta for a chained chasecam and
         // nothing in the donor ever reads it, so porting it would add exactly
         // the dead state this exists to find.
+        IG_ChaseControls(ent, ucmd);   // IG: IG-80 look-around for the chase camera modes
         if (G_IsOspRuleset()) {
             // The latch is computed here, as the donor's chase branch does,
             // because this runs before pmove and ClientLagThink -- which is

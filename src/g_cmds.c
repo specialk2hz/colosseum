@@ -1519,6 +1519,8 @@ void ClientCommand(edict_t *ent)
         return;
     if (IG_RoleCommand(ent, cmd))   // IG: IG-62 `role`, a human's CTF role
         return;
+    if (IG_ChaseModeCommand(ent, cmd))    // IG: IG-80 `chasemode`
+        return;
     if (IG_HudCommand(ent, cmd))    // IG: IG-64 `hudrole`, `hudspeed`
         return;
     if (IG_CapTimesCommand(ent, cmd))  // IG: IG-52 `captimes`, the map's fastest captures

@@ -188,6 +188,11 @@ void IG_FightItem(edict_t *other, const edict_t *ent)
     const gitem_t *item = ent->item;
     int it = item ? ITEM_INDEX(item) : 0, team = other->client ? other->client->resp.ctf_team : 0, h;
 
+    // B7 (2026-12-08): `ig_itemlog 1` logs each pickup with the item's spot, to tell two items of a kind apart
+    // (q2ctf1's ledge rockets from the ones on the floor): igitem <client> <classname> <x y z> <team>
+    if (gi.cvar("ig_itemlog", "0", 0)->integer && ent->classname && other->client && !level.intermission_framenum)
+        gi.dprintf("igitem %d %.1f %s %.0f %.0f %.0f %d\n", (int)(other - g_edicts) - 1, level.time, ent->classname,
+                   ent->s.origin[0], ent->s.origin[1], ent->s.origin[2], team);
     if (!igf.open || it <= 0 || it >= IG_FIGHT_ITEMS || level.intermission_framenum)
         return;
     team = team == CTF_TEAM1 || team == CTF_TEAM2 ? team : 0;
