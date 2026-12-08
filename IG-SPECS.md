@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 84 | (brain libvar `ig_fcflee`, removed) | a carrier in a standoff near our base backs out of a fight it is losing | brain | tried, removed (no help) | own-base carrier deaths 10.9 -> 11.9-12.5%, captures level / 12 matches x 2 |
 | 83 | brain libvar `ig_plandropland` (off) | Billy's quick way down a drop: off toward the landing spot, the hook at the floor there in the air, held to the floor | movement (planner) | on 27914 | red ledge drill 2.9 -> 2.0 s (Billy 2.0), no fall damage; 12 matches level |
 | 82 | brain libvar `ig_fallprice` (off) | drops priced at Quake 2's fall damage, not Quake III's: q2ctf1's red rockets-and-cells ledge no longer a dead end | navigation (botlib, map load) | on 27914 | red ledge pickups 68 -> 150 (blue 175 -> 150); captures, fall damage level / 12 matches |
 | 81 | brain libvars `ig_quadarmed`, `ig_quadtime` (off) | the quad only for armed bots (power weapon, super shotgun) or a group run; runs leave early to meet its return; no carrier detour home (`ig_quadfcreach 0`) | brain | on 27914 | not-armed quad pickups 20 -> 12 (all on runs), flag taken while the quad lasts 42 -> 52%; captures level / 12 matches |
@@ -1278,6 +1279,23 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-84: the carrier backing out of a losing fight (tried, removed; 2026-12-08)
+
+Billy: the enemy team often hangs about our base; a carrier there should not fight to the death holding the flag but
+evade if it can (not run around scared). Carrier deaths by what the carrier was doing (12 q2ctf1 matches, today's set,
+igbrain status): 198 lost, 121 in Q3's battle retreat (moving to its goal while shooting), 20 in the standoff's overrun,
+22 in roam/re-arm; by place 69% between the bases, 11% at their own base, 20% at the enemy's.
+Built (`ig_fcflee`, with `ig_hold`): in a standoff, in our base or within 3 s of it, a carrier losing a fight (health +
+armour under `ig_fleehp`, or `ig_fleedmg` lost in 2 s, an enemy seen in 2 s) took the overrun spot as its goal for 10 s
+after the last hit, with no item detours, shooting only enemies within 60 degrees ahead. 12 matches each, against the
+same set without it:
+- `ig_fleehp 60 ig_fleedmg 50`: 71 back-outs (at a median 52 health + armour): 42 lost within 15 s, 25 survived,
+  4 captured. Own-base deaths 10.9 -> 12.5%, carriers killed 16.5 -> 16.7 / 10 min, captures 7.33 -> 7.83 (ns).
+- `ig_fleehp 100 ig_fleedmg 30`, only with no mate seen in 2 s: 84 back-outs (median 79): 48 lost within 15 s, 26
+  survived, 10 captured. Own-base deaths 10.9 -> 11.9%, carriers killed 16.5 -> 17.5, captures 7.33 -> 7.58, pickups
+  captured 31.3 both (ns); health + armour 2 s before death 61 -> 69 (sig.: they died less hurt, not less often).
+Removed at Billy's call (no help). Own-base deaths are a small share; most carriers die between the bases.
 
 ## IG-83: the quick way down (2026-12-08; brain libvar `ig_plandropland`, ai_ig_plan.c)
 
