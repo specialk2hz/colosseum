@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 81 | brain libvars `ig_quadarmed`, `ig_quadtime` (off) | the quad only for armed bots (power weapon, super shotgun) or a group run; runs leave early to meet its return; no carrier detour home (`ig_quadfcreach 0`) | brain | on 27914 | not-armed quad pickups 20 -> 12 (all on runs), flag taken while the quad lasts 42 -> 52%; captures level / 12 matches |
 | 80 | `ig_chasemodes` (off) | chase camera modes outside OSP: Classic, Smooth, Over-the-shoulder, In-eyes, Butt-cam (`chasemode`); mouse orbits, forward/back zoom | game (src/ig/ig_chase.c) | on 27914 | for spectators; no bench |
 | 79 | brain libvars `ig_escortfirst`, `ig_escortahead`, `ig_escortjoin` (off) | B6 helpers: the escort goes before errands and meets our carrier ahead on its way home; a free armed bot joins it for 15 s | brain | on 27914 | mate in sight of our carrier 31 -> 32%; captures, returns, carriers killed level / 12 matches |
 | 78 | brain libvars `ig_runnerquad`, `ig_quadany` (off) | the quad for anyone on offense: the holder may run, the runner may fetch it, a carrier takes it on the way home | brain | on 27914 | holders taking their flag 16 -> 22 / 12 matches; captures level |
@@ -1275,6 +1276,26 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-81: the quad, armed and on time (2026-12-08; brain libvars `ig_quadarmed`, `ig_quadtime`, ai_ig_quad.c)
+
+Billy: a quad bot is armed, holds the super shotgun, or is part of a coordinated push -- no fresh respawn with no
+weapons on the quad; take it more often; the quad is for the way to their base, and on the way home it is a detour a
+carrier should not make. Measured first (q2ctf1, 12 matches, `ig_itemlog 1`: every pickup with its spot): the quad was
+taken 5.6 times a 10-minute match at its spot (it is back 60 s after a pickup); 20 of 67 pickups by bots without a power
+weapon (ammo spent on the run, or in passing, one with the blaster only), 7 with the super shotgun. Of all 97 quad
+pickups (dropped quads too): our flag taken while it lasted 42% (holder 16, a mate 26), the holder died first 32%, the
+quad ran out 19%.
+- `ig_quadarmed 1`: a bot that is not armed (IG_ArmArmed), has no super shotgun with shells and is not on a group run
+  keeps off the quad (an avoid goal on it, refreshed each think, so no item or nearby-item goal takes it there); a
+  runner that runs out on the way gives the run up (`run: no longer armed`).
+- `ig_quadtime 1`: a run may start before the bot thinks the quad is back, when its route gets it there by then; early
+  at the spot it waits, till `ig_quadwait` (4) s past its guess (before, an early runner took the empty spot for a fresh
+  pickup and pushed the team's guess a minute on). The guess keeps its error (`ig_quaderr`).
+- groups/ctf.cfg sets `ig_quadfcreach 0`: no carrier detour for the quad (IG-78's).
+- 12 q2ctf1 matches each (seeds 101-112, the full set), both on: quad pickups at the spot 67 -> 60 (n.s.); without a power
+  weapon 20 -> 12, every one on a quad run (group runs may), none with the blaster; our flag taken while the quad lasted
+  42 -> 52% (holder 16 -> 30%), captured 12 -> 16; captures 7.25 -> 7.25 / 10 min. The early start did not add pickups.
 
 ## IG-80: chase camera modes (2026-12-08; game cvar `ig_chasemodes`, command `chasemode`, src/ig/ig_chase.c)
 
