@@ -1283,14 +1283,17 @@ backwards from the player (fun when defenders chase a flag thief). Threewave CTF
 the eyes; OSP Tourney's chase (look-around, zoom, in-eyes) is in the tree but only under OSP. LMCTF 5.2 had a smooth
 camera and a reverse one, compiled out by 6.0; nothing taken from it (no licence).
 - `ig_chasemodes 1`: a chasing spectator (outside OSP Tourney) cycles modes with `chasemode`, or names one
-  (`classic`, `smooth`, `shoulder`, `eyes`, `butt`): Classic (upstream's); Smooth (110 units back, 24 up, gliding a
+  (`smooth`, `shoulder`, `eyes`, `butt`, `classic`), in that order -- upstream's last, a new chase starts Smooth
+  (Billy): Smooth (110 units back, 24 up, gliding a
   third of the way each frame, looking just ahead of the player; snaps on a new target or a jump over 600 units);
   Over-the-shoulder (48 back, 18 right, along the player's view); In-eyes (12 units in front of the eyes, the player's
-  view, as OSP's); Butt-cam (at the player's back, looking backwards). Every camera is kept off walls by a trace from
+  view, as OSP's); Butt-cam (at the player's back, looking backwards); Classic (upstream's). Every camera is kept off walls by a trace from
   the player.
 - Look-around, as OSP's chase: the mouse orbits the camera round the player (all but In-eyes), forward/back zoom
   (-20..300 units). A new mode starts centred. Classic without look-around runs upstream's code untouched; the death
   view is upstream's in every mode.
+- The CTF menu (Billy): while chasing, the chase row reads "Chase Camera: <mode>"; selecting it goes to the next mode
+  and keeps the menu open, and after Classic it leaves the chase camera (upstream's "Leave Chase Camera").
 - Hooks: UpdateChaseCam (g_chase.c) asks IG_ChaseCam first, the chase line is sent as before; ClientThink's chase
   branch passes the command to IG_ChaseControls.
 

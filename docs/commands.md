@@ -31,7 +31,7 @@ tools/counts.py --list commands
 | `role` | CTF with `ig_botrolemenu 1` (IG-62): `role auto\|defense\|midfield\|offense` chooses the player's role (the bots take the rest); no argument prints it; `rolemenu` opens the My Role page and `menu` the CTF main menu while on a team |
 | `hudrole`, `hudspeed` | CTF with `ig_hud 1` (IG-64): turn the HUD's role line / speed off or on for yourself (no argument toggles; or 0 / 1) |
 | `hudteam` | CTF with `ig_hud 1` and `ig_hudteam 1` (IG-74): turn the team roles panel off or on for yourself (no argument toggles; or 0 / 1) |
-| `chasemode` | With `ig_chasemodes 1`, chasing a player (IG-80): the next camera mode, or `chasemode classic|smooth|shoulder|eyes|butt`; the mouse orbits, forward/back zoom |
+| `chasemode` | With `ig_chasemodes 1`, chasing a player (IG-80): the next camera mode, or `chasemode smooth|shoulder|eyes|butt|classic`; the mouse orbits, forward/back zoom |
 | `ig_myrole` | Quake III bots only (IG-74): the bot's CTF role and what it does for the team, for the team roles panel; ignored from people |
 | `captimes` | CTF with `ig_captimes 1` (IG-52): the map's fastest captures, players and the best bot |
 | `ig_rolesaw` | Quake III bots only (IG-62): the brain's reading of a human's CTF role, for `role` and the My Role row; ignored from people |

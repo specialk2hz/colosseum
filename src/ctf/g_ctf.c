@@ -3531,6 +3531,11 @@ void CTFChaseCam(edict_t *ent, ctf_pmenuhnd_t *p)
     int i;
     edict_t *e;
 
+    if (ent->client->chase_target && IG_ChaseMenuNext(ent)) {   // IG: IG-80 the next camera mode, the menu kept open
+        ctf_PMenu_Close(ent);   // IG
+        CTFOpenJoinMenu(ent);   // IG
+        return;   // IG
+    }   // IG
     if (ent->client->chase_target) {
         ent->client->chase_target = NULL;
         ent->client->ps.pmove.pm_flags &= ~PMF_NO_PREDICTION;
@@ -3616,7 +3621,7 @@ int CTFUpdateJoinMenu(edict_t *ent)
     }
 
     if (ent->client->chase_target)
-        joinmenu[jmenu_chase].text = "Leave Chase Camera";
+        joinmenu[jmenu_chase].text = IG_ChaseMenuRow(ent) ? (char *)IG_ChaseMenuRow(ent) : "Leave Chase Camera";   // IG: IG-80 the mode
     else
         joinmenu[jmenu_chase].text = "Chase Camera";
 

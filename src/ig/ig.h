@@ -80,6 +80,8 @@ bool IG_HudCommand(edict_t *ent, const char *cmd);
 bool IG_ChaseCam(edict_t *ent, edict_t *targ);
 void IG_ChaseControls(edict_t *ent, const usercmd_t *ucmd);
 bool IG_ChaseModeCommand(edict_t *ent, const char *cmd);
+const char *IG_ChaseMenuRow(const edict_t *ent);
+bool IG_ChaseMenuNext(edict_t *ent);
 void IG_HudClear(edict_t *ent);
 int IG_RoleHudLine(edict_t *ent);
 void IG_ChaseSpeed(const edict_t *targ, char *s, size_t size, bool osp);

@@ -11,13 +11,15 @@ of the License, or (at your option) any later version.
 // flag thief).  Written for this tree; nothing taken from LMCTF (no licence).
 //
 // `chasemode` cycles a chasing spectator's camera (or `chasemode <name>`):
-//   Classic            upstream's camera, 30 units behind the eyes
 //   Smooth             further back and higher, gliding after the player (a
 //                      third of the way each frame) and looking just ahead of it
 //   Over-the-shoulder  close, to the right of the head, along the player's view
 //   In-eyes            the player's own view (12 units in front of the eyes, as
 //                      OSP's in-eyes, so the player's own model stays out of it)
 //   Butt-cam           at the player's back, looking backwards
+//   Classic            upstream's camera, 30 units behind the eyes (last)
+// The CTF menu's chase row names the mode while chasing; selecting it goes to
+// the next one, and after Classic it leaves the chase camera as before.
 // Look-around (as OSP's chase): the mouse orbits the camera round the player
 // (all but In-eyes), forward and back zoom in and out.  A new mode starts
 // centred.  Classic with no look-around is upstream's own code untouched.
@@ -26,9 +28,12 @@ of the License, or (at your option) any later version.
 #include "g_local.h"
 #include "ig/ig.h"
 
-enum { IGCAM_CLASSIC, IGCAM_SMOOTH, IGCAM_SHOULDER, IGCAM_EYES, IGCAM_BUTT, IGCAM_N };
-static const char *const igcam_names[IGCAM_N] = { "Classic", "Smooth", "Over-the-shoulder", "In-eyes", "Butt-cam" };
-static const char *const igcam_keys[IGCAM_N] = { "classic", "smooth", "shoulder", "eyes", "butt" };
+// the cycle's order, upstream's camera last (Billy, 2026-12-08); a new chase starts Smooth
+enum { IGCAM_SMOOTH, IGCAM_SHOULDER, IGCAM_EYES, IGCAM_BUTT, IGCAM_CLASSIC, IGCAM_N };
+static const char *const igcam_names[IGCAM_N] = { "Smooth", "Over-the-shoulder", "In-eyes", "Butt-cam", "Classic" };
+static const char *const igcam_keys[IGCAM_N] = { "smooth", "shoulder", "eyes", "butt", "classic" };
+static const char *const igcam_rows[IGCAM_N] = { "Chase Camera: Smooth", "Chase Camera: Shoulder", "Chase Camera: In-eyes",
+                                                 "Chase Camera: Butt-cam", "Chase Camera: Classic" };
 
 static struct {
     int     mode;
@@ -186,7 +191,39 @@ bool IG_ChaseCam(edict_t *ent, edict_t *targ)
     return true;
 }
 
-// `chasemode` [classic|smooth|shoulder|eyes|butt]: no argument, the next one
+static void IG_ChaseSetMode(edict_t *ent, int c, int mode)
+{
+    igcam[c].mode = mode;
+    igcam[c].yaw = igcam[c].pitch = igcam[c].zoom = 0;
+    igcam[c].posfor = NULL;
+    gi.centerprintf(ent, "Chase camera: %s%s", igcam_names[mode],
+                    mode == IGCAM_EYES ? "" : "\nmouse looks around, forward/back zoom");
+}
+
+// the CTF menu's chase row while chasing: the mode it is in (NULL: upstream's "Leave Chase Camera")
+const char *IG_ChaseMenuRow(const edict_t *ent)
+{
+    int c = IG_CamClient(ent);
+
+    return c >= 0 && IG_ChaseModesOn() ? igcam_rows[igcam[c].mode] : NULL;
+}
+
+// the chase row selected while chasing: the next mode; after Classic (the last) false, and the chase is left
+bool IG_ChaseMenuNext(edict_t *ent)
+{
+    int c = IG_CamClient(ent);
+
+    if (c < 0 || !IG_ChaseModesOn())
+        return false;
+    if (igcam[c].mode == IGCAM_N - 1) {
+        igcam[c].mode = 0;   // (the next chase starts at the top)
+        return false;
+    }
+    IG_ChaseSetMode(ent, c, igcam[c].mode + 1);
+    return true;
+}
+
+// `chasemode` [smooth|shoulder|eyes|butt|classic]: no argument, the next one (round the cycle)
 bool IG_ChaseModeCommand(edict_t *ent, const char *cmd)
 {
     int c = IG_CamClient(ent), i, mode;
@@ -211,10 +248,6 @@ bool IG_ChaseModeCommand(edict_t *ent, const char *cmd)
         }
         mode = i;
     }
-    igcam[c].mode = mode;
-    igcam[c].yaw = igcam[c].pitch = igcam[c].zoom = 0;
-    igcam[c].posfor = NULL;
-    gi.centerprintf(ent, "Chase camera: %s%s", igcam_names[mode],
-                    mode == IGCAM_EYES ? "" : "\nmouse looks around, forward/back zoom");
+    IG_ChaseSetMode(ent, c, mode);
     return true;
 }
