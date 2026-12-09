@@ -125,6 +125,7 @@ Groups (the server repo's groups/*.cfg, since 2026-11-28): movement (bot movemen
 | 75 | brain libvars `ig_fclockmid`, `ig_fclockone` (off) | the locked-on defender chases to the middle, no further; one defender stays home | brain | on 27914 | farthest 0.52 of the way; unguarded 22.6 -> 19.6% (with 77) |
 | 76 | brain libvar `ig_calls` (off) | carrier call-outs in team chat, Threewave's words (`FC near the blue Rocket Launcher`); mates note the carrier there | brain | on 27914 | landmark median 392 units off; results level with and without |
 | 77 | brain libvars `ig_interceptors`, `ig_cutoffroute` (off) | two armed, best-placed bots head off the enemy carrier on its route home; never the runner, one attacker stays on the flag | brain | on 27914 | cut-off kills 2 -> 19; carrier passes the spot 78%, interceptor in front 53% |
+| 85 | brain libvar `ig_raany` (off) | the red armour for any bot close by that knows it is up; a carrier only on its way home | brain (items) | on 27914 | red armour pickups 14.7 -> 18.2 / 10 min (sig.); captures, frags, deaths level / 12 matches |
 | 84 | (brain libvar `ig_fcflee`, removed) | a carrier in a standoff near our base backs out of a fight it is losing | brain | tried, removed (no help) | own-base carrier deaths 10.9 -> 11.9-12.5%, captures level / 12 matches x 2 |
 | 83 | brain libvar `ig_plandropland` (off) | Billy's quick way down a drop: off toward the landing spot, the hook at the floor there in the air, held to the floor | movement (planner) | on 27914 | red ledge drill 2.9 -> 2.0 s (Billy 2.0), no fall damage; 12 matches level |
 | 82 | brain libvar `ig_fallprice` (off) | drops priced at Quake 2's fall damage, not Quake III's: q2ctf1's red rockets-and-cells ledge no longer a dead end | navigation (botlib, map load) | on 27914 | red ledge pickups 68 -> 150 (blue 175 -> 150); captures, fall damage level / 12 matches |
@@ -1279,6 +1280,24 @@ behaviour), so the roster as a whole hooks somewhat more.
     speed 0.5/1.0/1.5 s on against the real one. 28 maps roaming: median 28 units off at 0.5 s, 56 at 1.0 s, 98 at
     1.5 s. `ig_plandebug 5`: every option and its cost while flying fast (`igopts`).
   - 28 maps x 4 fighting with all of the above: level (frags 4.60/4.58, 336 u/s, no map significant).
+
+## IG-85: the red armour for whoever is near (2026-12-09; brain libvar `ig_raany`, game_q3/ai_ig_ra.c)
+
+B7, items. Billy: any bot that is close and knows it is up should get it; a carrier if it is on its way home. Before
+(12 q2ctf1 matches, `ig_itemlog 1`): 186 pickups of the red armour (64 368 -144), 15.5 a 10-minute match of up to 30
+(it is back 20 s after a pickup) -- most on armour errands of attackers and midfielders, 21 as the stock nearby item
+(within 1.5 s of route; 1 s on an arm trip).
+- Known up: seen there -- in front (90 degrees each side), within `ig_rasee` (1500) units, in the clear, its entity
+  sent (a taken item is not), as the quad's look (IG-67); seen taken, it is gone to that bot till seen again; a
+  sighting counts for `ig_raaware` (15) s.
+- Close: route there and on to the task's goal (IG_ArmTaskGoal) at most `ig_radetour` (300, 1/100 s) over the task's
+  route; no task goal, 3 s there. A carrier: at most `ig_radetourfc` (150) over its way home, and no farther from home
+  there. Not the runner going in, the capture dash, a defender locked on to their carrier, the chase run, a quad run.
+- An errand ahead of escorts and the arm-up (BotLongTermGoal, after the interceptors), kept till touched, seen gone or
+  `ig_ratime` (6) s. Chase line "red armour". `ig_ralog 1`: igra lines.
+- 12 matches (seeds 101-112) against the same set without it: red armour pickups 14.67 -> 18.17 / 10 min (sig.);
+  747 errands (17 by carriers), 452 reached, 173 seen taken first, 118 out of time; median detour 0.2 s. Captures
+  7.33 -> 7.25, carriers killed 16.5 -> 17.25, frags 0.85 -> 0.88, home flag unguarded 15.7 -> 17.2% (none sig.).
 
 ## IG-84: the carrier backing out of a losing fight (tried, removed; 2026-12-08)
 

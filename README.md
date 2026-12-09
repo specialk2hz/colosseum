@@ -478,6 +478,7 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 | `ig_botlibvars "ig_fclockmid 0.5 ig_fclockone 1"` | CTF: the defender locked on to the enemy carrier chases it to the middle and no further; once it is out of our base only one defender chases, the other stays home | 75 |
 | `ig_botlibvars "ig_calls 3"` | CTF: a bot that sees the enemy carrier calls it out in team chat, Threewave style (`FC near the blue Rocket Launcher`, `FC near the Yellow Armor in the red base`); its teammates use the call | 76 |
 | `ig_botlibvars "ig_interceptors 2 ig_cutoffroute 1"` | CTF: while our flag is carried, the two armed bots best placed (never the flag runner, one attacker stays on their flag) head off the carrier at a spot on its route home | 77 |
+| `ig_botlibvars "ig_raany 1"` | CTF bots: any bot close by that has seen the red armour up goes for it (up to 3 s off its way); a carrier only on its way home | 85 |
 | `ig_botlibvars "ig_plandropland 1"` | Bot movement: the quick way down a drop -- off toward the landing spot, the hook at the floor there in the air, held to the floor | 83 |
 | `ig_botlibvars "ig_fallprice 10"` | Bot navigation: drops priced at Quake 2's fall damage (0.1 s a point), not Quake III's much heavier penalty -- bots no longer treat a ledge with a small drop as a dead end | 82 |
 | `ig_botlibvars "ig_quadarmed 1 ig_quadtime 1"` | CTF: the quad only for armed bots (power weapon or super shotgun) or a group run; quad runs may leave early to meet its return | 81 |
