@@ -23,6 +23,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "tourney/osp_hooks.h"
 #include "m_player.h"
 #include "ig/ig.h" // IG:
+#include "arsenal/arsenal.h" // ARS:
 
 static char *ClientTeam(edict_t *ent)
 {
@@ -1476,6 +1477,9 @@ void ClientCommand(edict_t *ent)
         return;     // not fully in game yet
 
     cmd = gi.argv(0);
+
+    if (!level.intermission_framenum && ARS_Command(ent, cmd))  // ARS: slot keys and the wheel, ahead of tourney's own weapnext
+        return;
 
     // OSP Tourney has 137 client commands.  Threewave's twelve are
     // arms in the chain below and that reads fine at twelve; 137 would triple

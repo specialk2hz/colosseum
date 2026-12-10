@@ -17,6 +17,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 */
 #include "g_local.h"
 #include "ig/ig.h" // IG:
+#include "arsenal/arsenal.h" // ARS:
 #include "bot/bl_main.h"
 #include "bot/bl_spawn.h"
 #include "bot/p_menulib.h"
@@ -2545,6 +2546,8 @@ void PutClientInServer(edict_t *ent)
         OSP_restartStats(ent);
     }
 
+    ARS_Spawn(ent);     // ARS: every gun for the selection test (arsenal_giveall)
+
     // force the current weapon up
     client->newweapon = client->pers.weapon;
     ChangeWeapon(ent);
@@ -3481,6 +3484,7 @@ void ClientDisconnect(edict_t *ent)
     // `inuse` rather than before it so the state pushed is the one that lasts.
     IG_RolePickClear(ent);   // IG: IG-62, the slot's next player starts on Auto
     IG_HudClear(ent);        // IG: IG-64, the HUD lines back on for the slot's next player
+    ARS_ClientClear(ent);    // ARS: no held key or remembered guns from the slot's last player
     BotLib_ClientDisconnected(ent);
 
     // The half that needs the slot already free -- the recount, the

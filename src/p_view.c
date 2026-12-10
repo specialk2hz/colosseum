@@ -24,6 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "m_player.h"
 #include "arena/arena.h"
 #include "ig/ig.h" // IG:
+#include "arsenal/arsenal.h" // ARS:
 
 static  edict_t     *current_player;
 static  gclient_t   *current_client;
@@ -1286,6 +1287,8 @@ void ClientEndServerFrame(edict_t *ent)
             }
         }
     }
+
+    ARS_Hud(ent);   // ARS: the slot strip (arsenal)
 
     G_SetClientEvent(ent);
 

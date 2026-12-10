@@ -314,6 +314,10 @@ BOT_SRC = \
 IG_SRC = \
 	ig/ig_main.c ig/ig_stats.c ig/ig_bot.c ig/ig_menu.c ig/ig_endvote.c ig/ig_rail.c ig/ig_hook.c ig/ig_hud.c ig/ig_ctfstats.c ig/ig_fightstats.c ig/ig_armdrill.c ig/ig_captime.c ig/ig_role.c ig/ig_prefiredrill.c ig/ig_chase.c
 
+# src/arsenal/ -- the weapons mod (branch arsenal).  // ARS:
+ARS_SRC = \
+	arsenal/ars_select.c
+
 GAME_SRC = \
 	g_ai.c g_chase.c g_cmds.c g_combat.c g_func.c g_items.c g_main.c \
 	g_misc.c g_monster.c g_phys.c g_ptrs.c g_save.c g_spawn.c g_svcmds.c \
@@ -342,7 +346,8 @@ GAME_SRC = \
 	\
 	$(TOURNEY_SRC) \
 	\
-	$(IG_SRC)
+	$(IG_SRC) \
+	$(ARS_SRC)
 
 # Every .c that genptr.py must scan.  The generated g_ptrs.c is not an input to
 # itself.
@@ -541,7 +546,7 @@ bothapis:
 _build: check
 	@mkdir -p $(BUILDDIR)/shared $(BUILDDIR)/xatrix $(BUILDDIR)/rogue \
 		$(BUILDDIR)/ctf $(BUILDDIR)/arena $(BUILDDIR)/tourney $(BUILDDIR)/bot \
-		$(BUILDDIR)/ig  # IG:
+		$(BUILDDIR)/ig $(BUILDDIR)/arsenal  # IG: ARS:
 	$(MAKE) $(TARGET) BUILDDIR=$(BUILDDIR) CC=$(CC) CPU=$(CPU) \
 		SHLIBEXT=$(SHLIBEXT) CFLAGS="$(CFLAGS)" KIND=$(KIND)
 	@if [ ! -f $(GLADDIR)/Makefile ]; then \
