@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "g_local.h"
 #include "tourney/osp_hooks.h"
 #include "ig/ig.h" // IG:
+#include "arsenal/arsenal.h" // ARS:
 
 // RotatePointAroundVector() lives in the engine's math.c, which the game library
 // does not link against; the mission pack needs its own copy.
@@ -350,6 +351,9 @@ void blaster_touch(edict_t *self, edict_t *other, cplane_t *plane, csurface_t *s
         G_FreeEdict(self);
         return;
     }
+
+    if (ARS_BoltBounce(self, other, plane))     // ARS: the blaster's bolts bounce off walls (arsenal)
+        return;
 
     // PMM - crash prevention
     if (self->owner && self->owner->client)

@@ -57,6 +57,7 @@ typedef struct {
     int     shown;              // the key the strip shows
     float   until;              // strip stays up to this level.time
     int     last[ARS_SLOTS];    // position last used on each key
+    bool    ready;              // set up: a zeroed entry would read as "key 0 held" and pin the strip on it
 } ars_client_t;
 
 static ars_client_t ars_cl[MAX_CLIENTS];
@@ -104,6 +105,11 @@ static bool ARS_On(void)
     return on->integer != 0;
 }
 
+bool ARS_Enabled(void)
+{
+    return ARS_On();
+}
+
 static void ARS_Build(void)
 {
     int s, i;
@@ -126,6 +132,11 @@ static ars_client_t *ARS_Client(edict_t *ent)
 
     if (!ent->client || c < 0 || c >= MAX_CLIENTS)
         return NULL;
+    if (!ars_cl[c].ready) {     // first use since the library loaded
+        memset(&ars_cl[c], 0, sizeof(ars_cl[c]));
+        ars_cl[c].held = -1;
+        ars_cl[c].ready = true;
+    }
     return &ars_cl[c];
 }
 
@@ -282,29 +293,44 @@ void ARS_Hud(edict_t *ent)
     ars_client_t *a;
     char s[900];
     size_t len;
-    int slot, i, x, n, cur;
+    int slot, i, x, n, cur, gauge;
     const gitem_t *it;
+    const char *label = "";
+    bool strip;
 
     if (!ARS_On() || (a = ARS_Client(ent)) == NULL || (ent->flags & (FL_BOT | FL_BOTCLIENT)))
         return;
     ARS_StallWatch(ent);
+    ARS_BlasterFrame(ent);
     if (a->held >= 0)
         a->until = level.time + ARS_LINGER;
-    if (level.time >= a->until || ent->health < 1)
-        return;     // nothing to show
-    if (level.intermission_framenum || (ent->client->ps.stats[STAT_LAYOUTS] & LAYOUTS_LAYOUT))
-        return;     // a scoreboard or menu has the layout
+    if (ent->health < 1)
+        return;
+    gauge = ARS_Gauge(ent, &label);
     ARS_Build();
     slot = a->shown;
     n = ars_count[slot];
-    if (!n)
-        return;
+    strip = level.time < a->until && n > 0;
+    if (!strip && gauge < 0)
+        return;     // nothing to show
+    if (level.intermission_framenum || (ent->client->ps.stats[STAT_LAYOUTS] & LAYOUTS_LAYOUT))
+        return;     // a scoreboard or menu has the layout
     if (a->held >= 0)
         cur = a->cursor;
     else if (!ARS_Where(ent, &i, &cur) || i != slot)
         cur = -1;
 
-    Q_snprintf(s, sizeof(s), "xv 0 yb -132 cstring2 \"%d %s\"", slot, ars_slotname[slot]);
+    s[0] = 0;
+    // The gauge, text for now: one bar for every gun that needs one (charge, heat, battery ...).
+    if (gauge >= 0)
+        Q_snprintf(s, sizeof(s), "xv 0 yb -72 cstring2 \"%s\" xv 120 yb -62 string2 \"%.*s\" xv %d string \"%.*s\" ",
+                   label, gauge, "==========", 120 + gauge * 8, 10 - gauge, "----------");
+    if (!strip)
+        n = 0;
+    else {
+        len = strlen(s);
+        Q_snprintf(s + len, sizeof(s) - len, "xv 0 yb -132 cstring2 \"%d %s\"", slot, ars_slotname[slot]);
+    }
     for (i = 0; i < n; i++) {
         it = ars_gun[slot][i];
         x = 160 - n * 20 + i * 40 + 8;      // 40 wide cells, 24 wide icons
@@ -318,7 +344,7 @@ void ARS_Hud(edict_t *ent)
             Q_snprintf(s + len, sizeof(s) - len, " xv %d yb -110 string2 \"[\" xv %d string2 \"]\"", x - 9, x + 25);
         }
     }
-    if (cur >= 0) {
+    if (strip && cur >= 0) {
         len = strlen(s);
         Q_snprintf(s + len, sizeof(s) - len, " xv 0 yb -90 cstring \"%s\"", ars_gun[slot][cur]->pickup_name);
     }
@@ -355,5 +381,7 @@ void ARS_ClientClear(edict_t *ent)
     if (a) {
         memset(a, 0, sizeof(*a));
         a->held = -1;
+        a->ready = true;
     }
+    ARS_BlasterClear(ent);
 }

@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // g_weapon.c
 
 #include "g_local.h"
+#include "arsenal/arsenal.h" // ARS:
 #include "tourney/osp_hooks.h"
 #include "m_player.h"
 #include "arena/arena.h"
@@ -1436,7 +1437,8 @@ static void Blaster_Fire(edict_t *ent, const vec3_t g_offset, int damage, bool h
     VectorScale(forward, -2, ent->client->kick_origin);
     ent->client->kick_angles[0] = -1;
 
-    fire_blaster(ent, start, forward, damage, 1000, effect, hyper);
+    if (hyper || !ARS_FireBolt(ent, start, forward, damage))    // ARS: the blaster's own bolt (arsenal)
+        fire_blaster(ent, start, forward, damage, 1000, effect, hyper);
 
     // send muzzle flash
     gi.WriteByte(svc_muzzleflash);
@@ -1459,6 +1461,7 @@ static void Weapon_Blaster_Fire(edict_t *ent)
     else
         damage = 10;
     Blaster_Fire(ent, vec3_origin, damage, false, EF_BLASTER);
+    ARS_BlasterShot(ent);   // ARS: counts the pair (arsenal)
     ent->client->ps.gunframe++;
 }
 
@@ -1466,6 +1469,8 @@ void Weapon_Blaster(edict_t *ent)
 {
     static const int pause_frames[] = {19, 32, 0};
     static const int fire_frames[]  = {5, 0};
+
+    ARS_BlasterThink(ent);  // ARS: two bolts at the player's own pace, then a pause (arsenal)
 
     Weapon_Generic(ent, 4, 8, 52, 55, pause_frames, fire_frames, Weapon_Blaster_Fire);
 
