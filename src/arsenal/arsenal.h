@@ -14,7 +14,23 @@ void ARS_ClientClear(edict_t *ent);                 // p_client.c: a slot's next
 
 // shared inside src/arsenal/
 bool ARS_Enabled(void);                             // `arsenal 1`
-int ARS_Gauge(edict_t *ent, const char **label);    // the one gauge: 0..10 and a label, -1 = none
+bool ARS_GunOn(const char *gun);                    // arsenal on and the gun not named in `arsenal_off`
+int ARS_BlasterGauge(edict_t *ent, const char **label); // a gun's reading for the one gauge: 0..10 and a
+int ARS_SawGauge(edict_t *ent, const char **label);     // label, -1 = nothing to show
+int ARS_SaberGauge(edict_t *ent, const char **label);
+
+// ars_saw.c
+bool ARS_SawOwns(edict_t *ent);                     // p_weapon.c weapon_chainfist_fire: the stock melee is replaced
+void ARS_SawStalled(edict_t *ent);                  // p_weapon.c Weapon_ChainFist_Frame: silent while stalled
+void ARS_SawFrame(edict_t *ent);                    // once a server frame
+void ARS_SawClear(edict_t *ent);
+
+// ars_saber.c
+void ARS_SaberThink(edict_t *ent);                  // p_weapon.c Weapon_Ionripper: the stand-in never fires
+void ARS_SaberFrame(edict_t *ent);                  // once a server frame
+void ARS_SaberClear(edict_t *ent);
+void ARS_SaberPrecache(void);                       // g_spawn.c: a map starts
+void ARS_SaberSpawn(edict_t *ent);                  // a new life: the blade's colour is picked again
 
 // ars_blaster.c
 bool ARS_BoltBounce(edict_t *self, edict_t *other, cplane_t *plane);   // g_weapon.c blaster_touch: wall bounce

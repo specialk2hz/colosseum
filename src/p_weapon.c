@@ -2135,6 +2135,7 @@ void Weapon_Ionripper(edict_t *ent)
     static int pause_frames[] = {36, 0};
     static int fire_frames[] = {5, 0};
 
+    ARS_SaberThink(ent);    // ARS: as the saber's stand-in the Ion Ripper never fires (arsenal)
     Weapon_Generic(ent, 4, 6, 36, 39, pause_frames, fire_frames, weapon_ionripper_fire);
 
     if (is_quadfire)
@@ -2389,6 +2390,11 @@ void weapon_chainfist_fire(edict_t *ent)
     vec3_t  start;
     int     damage;
 
+    if (ARS_SawOwns(ent)) {     // ARS: the chainsaw does its own work each server frame (arsenal)
+        ent->client->ps.gunframe++;
+        return;
+    }
+
     damage = 15;
     if (deathmatch->value)
         damage = 30;
@@ -2484,6 +2490,8 @@ static void Weapon_ChainFist_Frame(edict_t *ent)
     else
 //      ent->client->weapon_sound = idle_index;
         ent->client->weapon_sound = gi.soundindex("weapons/sawidle.wav");
+
+    ARS_SawStalled(ent);    // ARS: a stalled saw is silent and does not swing (arsenal)
 
     Weapon_Generic(ent, 4, 32, 57, 60, pause_frames, fire_frames, weapon_chainfist_fire);
 

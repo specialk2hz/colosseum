@@ -5,7 +5,7 @@ as published by the Free Software Foundation; either version 2
 of the License, or (at your option) any later version.
 */
 // src/arsenal/ars_blaster.c -- key 1, gun 1: the blaster (first prototype, 2026-12-11).
-// Only under `arsenal 1`; with it off the blaster is the fork's, untouched.
+// Only under `arsenal 1`; with it off, or with "blaster" in `arsenal_off`, the blaster is the fork's, untouched.
 //
 // Primary: a pair of bolts, each on its own press with no wait between them (held: one think apart),
 // then a pause; and the bolts bounce off walls
@@ -88,7 +88,7 @@ bool ARS_FireBolt(edict_t *ent, vec3_t start, vec3_t dir, int damage)
     edict_t *bolt;
     trace_t tr;
 
-    if (!ARS_Enabled())
+    if (!ARS_GunOn("blaster"))
         return false;
     bolt = ARS_SpawnBolt(ent, start, dir, damage, 0);
     tr = gi.trace(ent->s.origin, NULL, NULL, bolt->s.origin, bolt, MASK_SHOT);
@@ -107,7 +107,7 @@ bool ARS_BoltBounce(edict_t *self, edict_t *other, cplane_t *plane)
     vec3_t dir, start;
     float dot;
 
-    if (!ARS_Enabled() || (self->spawnflags & 1) || !plane || other->takedamage)
+    if (!ARS_GunOn("blaster") || (self->spawnflags & 1) || !plane || other->takedamage)
         return false;   // off, a hyperblaster bolt, the muzzle-in-wall case, or something to hurt
     if (!self->owner || !self->owner->client || self->count >= ARS_BOLT_BOUNCES)
         return false;
@@ -275,7 +275,7 @@ void ARS_BlasterThink(edict_t *ent)
     gclient_t *cl = ent->client;
     bool want;
 
-    if (!ARS_Enabled() || !b || cl->newweapon)
+    if (!ARS_GunOn("blaster") || !b || cl->newweapon)
         return;
     if (b->shots && level.framenum - b->last >= (int)(ARS_TAP_PAUSE * BASE_FRAMERATE))
         b->shots = 0;
@@ -293,7 +293,7 @@ void ARS_BlasterShot(edict_t *ent)
 {
     ars_blaster_t *b = ARS_Bl(ent);
 
-    if (!ARS_Enabled() || !b)
+    if (!ARS_GunOn("blaster") || !b)
         return;
     b->shots++;
     b->last = level.framenum;
@@ -314,7 +314,7 @@ void ARS_BlasterFrame(edict_t *ent)
     tapped = (cl->latched_buttons & BUTTON_USE) != 0;   // pressed and let go between two frames
     cl->latched_buttons &= ~BUTTON_USE;
 
-    if (!ARS_Enabled() || level.intermission_framenum || !ARS_HoldsBlaster(ent)) {
+    if (!ARS_GunOn("blaster") || level.intermission_framenum || !ARS_HoldsBlaster(ent)) {
         b->charging = false;
         return;
     }
@@ -336,8 +336,8 @@ void ARS_BlasterFrame(edict_t *ent)
     ARS_FireShock(ent, charge);
 }
 
-// The shared gauge: 0..10 and its label for the gun in hand, or -1 for no gauge.
-int ARS_Gauge(edict_t *ent, const char **label)
+// The shared gauge: the charge.
+int ARS_BlasterGauge(edict_t *ent, const char **label)
 {
     ars_blaster_t *b = ARS_Bl(ent);
     float charge;

@@ -2546,7 +2546,7 @@ void PutClientInServer(edict_t *ent)
         OSP_restartStats(ent);
     }
 
-    ARS_Spawn(ent);     // ARS: every gun for the selection test (arsenal_giveall)
+    ARS_Spawn(ent);     // ARS: the kit gun last used; every gun for the test (arsenal_giveall)
 
     // force the current weapon up
     client->newweapon = client->pers.weapon;

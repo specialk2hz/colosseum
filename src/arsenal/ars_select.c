@@ -12,6 +12,7 @@ of the License, or (at your option) any later version.
 //   weapnext / weapprev   while a key is held: move along that key's guns (the mouse wheel)
 //   slotup N     key N released: the gun under the cursor is the choice
 //   slot N       one press, no hold: the gun last used on that key
+//   use <stock gun>   the default binds (1 = `use Blaster` ... 0 = `use BFG10K`) count as `slot N`
 // With no key held the wheel moves along the guns of the key in hand, each step a switch.
 // A gun that is not owned or has no ammo cannot be chosen: the cursor passes over it, the strip shows "--".
 //
@@ -36,13 +37,13 @@ static const char *const ars_slotname[ARS_SLOTS] = {
 };
 // stand-ins, by pickup name; the first is the key's plain gun
 static const char *const ars_slotguns[ARS_SLOTS][ARS_PER] = {
-    [1] = { "Blaster", "Chainfist" },
+    [1] = { "Blaster", "Ionripper", "Chainfist" },     // blaster, saber, chainsaw
     [2] = { "Shotgun", "Super Shotgun" },
     [4] = { "Machinegun", "Chaingun", "ETF Rifle" },
     [5] = { "Plasma Beam" },
     [6] = { "Grenade Launcher", "Prox Launcher", "Grenades", "Trap", "Tesla" },
     [7] = { "Rocket Launcher", "Phalanx" },
-    [8] = { "HyperBlaster", "Ionripper", "Disruptor" },
+    [8] = { "HyperBlaster", "Disruptor" },
     [9] = { "Railgun" },
     [0] = { "BFG10K" },
 };
@@ -110,6 +111,41 @@ bool ARS_Enabled(void)
     return ARS_On();
 }
 
+// Every gun of the mod can be turned off by a server: `arsenal_off "chainsaw flare"`.  A gun that is
+// off loses its arsenal behaviour and cannot be chosen with the slot keys.
+bool ARS_GunOn(const char *gun)
+{
+    static cvar_t *off;
+
+    if (!ARS_On())
+        return false;
+    if (!off)
+        off = gi.cvar("arsenal_off", "", 0);
+    return !off->string[0] || !Q_stristr(off->string, gun);
+}
+
+// the mod's name for a stand-in, NULL = not one of the mod's guns yet
+static const char *ARS_GunName(const gitem_t *it)
+{
+    if (!Q_stricmp(it->pickup_name, "Blaster"))
+        return "blaster";
+    if (!Q_stricmp(it->pickup_name, "Chainfist"))
+        return "chainsaw";
+    if (!Q_stricmp(it->pickup_name, "Ionripper"))
+        return "saber";
+    return NULL;
+}
+
+// one gauge on screen: the gun in hand that has something to show
+static int ARS_Gauge(edict_t *ent, const char **label)
+{
+    int g = ARS_BlasterGauge(ent, label);
+
+    if (g < 0)
+        g = ARS_SawGauge(ent, label);
+    return g >= 0 ? g : ARS_SaberGauge(ent, label);
+}
+
 static void ARS_Build(void)
 {
     int s, i;
@@ -144,9 +180,14 @@ static ars_client_t *ARS_Client(edict_t *ent)
 static bool ARS_Usable(edict_t *ent, const gitem_t *it)
 {
     const gitem_t *ammo;
+    const char *name;
 
     if (!it || !ent->client->pers.inventory[ITEM_INDEX(it)])
         return false;
+    if ((name = ARS_GunName(it)) != NULL && !ARS_GunOn(name))
+        return false;   // turned off on this server
+    if (name && !strcmp(name, "saber"))
+        return true;    // the stand-in's cells are not the saber's: it needs no ammo
     if (!it->ammo)
         return true;
     if ((ammo = FindItem(it->ammo)) == NULL)
@@ -218,10 +259,26 @@ static void ARS_Show(ars_client_t *a, int slot, float linger)
     a->until = level.time + linger;
 }
 
+// Quake 2's default binds are `use Blaster` on 1 ... `use BFG10K` on 0.  Under the mod each of those
+// is a press of that number key, so nobody needs new binds or a changed autoexec.cfg.
+static int ARS_StockKey(const char *name)
+{
+    static const char *const stock[ARS_SLOTS] = {
+        "BFG10K", "Blaster", "Shotgun", "Super Shotgun", "Machinegun", "Chaingun", "Grenade Launcher",
+        "Rocket Launcher", "HyperBlaster", "Railgun"
+    };
+    int s;
+
+    for (s = 0; s < ARS_SLOTS; s++)
+        if (!Q_stricmp(name, stock[s]))
+            return s;
+    return -1;
+}
+
 bool ARS_Command(edict_t *ent, const char *cmd)
 {
     ars_client_t *a;
-    int slot, pos, dir;
+    int slot, pos, dir, usekey = -1;
     bool down, up, tap;
 
     if (!ARS_On() || (a = ARS_Client(ent)) == NULL)
@@ -234,9 +291,11 @@ bool ARS_Command(edict_t *ent, const char *cmd)
 
     down = !Q_stricmp(cmd, "slotdown");
     up = !Q_stricmp(cmd, "slotup");
-    tap = !Q_stricmp(cmd, "slot");
+    if (!Q_stricmp(cmd, "use"))
+        usekey = ARS_StockKey(gi.args());
+    tap = !Q_stricmp(cmd, "slot") || usekey >= 0;
     if (down || up || tap) {
-        slot = atoi(gi.argv(1));
+        slot = usekey >= 0 ? usekey : atoi(gi.argv(1));
         if (slot < 0 || slot >= ARS_SLOTS || ent->health < 1 || ent->deadflag)
             return true;
         if (up) {
@@ -301,6 +360,8 @@ void ARS_Hud(edict_t *ent)
     if (!ARS_On() || (a = ARS_Client(ent)) == NULL || (ent->flags & (FL_BOT | FL_BOTCLIENT)))
         return;
     ARS_StallWatch(ent);
+    ARS_SawFrame(ent);      // before the blaster, which uses up the +use press
+    ARS_SaberFrame(ent);
     ARS_BlasterFrame(ent);
     if (a->held >= 0)
         a->until = level.time + ARS_LINGER;
@@ -356,22 +417,29 @@ void ARS_Hud(edict_t *ent)
 
 void ARS_Spawn(edict_t *ent)
 {
+    ars_client_t *a;
     int s, i;
     const gitem_t *it, *ammo;
 
-    if (!ARS_On() || !gi.cvar("arsenal_giveall", "0", 0)->integer || (ent->flags & (FL_BOT | FL_BOTCLIENT)))
+    if (!ARS_On() || (ent->flags & (FL_BOT | FL_BOTCLIENT)))
         return;
     ARS_Build();
-    for (s = 0; s < ARS_SLOTS; s++)
-        for (i = 0; i < ars_count[s]; i++) {
-            it = ars_gun[s][i];
-            if (it->flags & IT_AMMO)    // a thrown weapon is its own ammo
-                ent->client->pers.inventory[ITEM_INDEX(it)] = 20;
-            else
-                ent->client->pers.inventory[ITEM_INDEX(it)] = 1;
-            if (it->ammo && (ammo = FindItem(it->ammo)) != NULL && ammo != it)
-                ent->client->pers.inventory[ITEM_INDEX(ammo)] = 100;
-        }
+    ARS_SaberSpawn(ent);
+    if (gi.cvar("arsenal_giveall", "0", 0)->integer)
+        for (s = 0; s < ARS_SLOTS; s++)
+            for (i = 0; i < ars_count[s]; i++) {
+                it = ars_gun[s][i];
+                if (it->flags & IT_AMMO)    // a thrown weapon is its own ammo
+                    ent->client->pers.inventory[ITEM_INDEX(it)] = 20;
+                else
+                    ent->client->pers.inventory[ITEM_INDEX(it)] = 1;
+                if (it->ammo && (ammo = FindItem(it->ammo)) != NULL && ammo != it)
+                    ent->client->pers.inventory[ITEM_INDEX(ammo)] = 100;
+            }
+    // A new life starts with the kit gun last used (key 1), not always the blaster.  The caller
+    // brings pers.weapon up right after this.
+    if ((a = ARS_Client(ent)) != NULL && a->last[1] < ars_count[1] && ARS_Usable(ent, ars_gun[1][a->last[1]]))
+        ent->client->pers.weapon = ars_gun[1][a->last[1]];
 }
 
 void ARS_ClientClear(edict_t *ent)
@@ -384,4 +452,6 @@ void ARS_ClientClear(edict_t *ent)
         a->ready = true;
     }
     ARS_BlasterClear(ent);
+    ARS_SawClear(ent);
+    ARS_SaberClear(ent);
 }
