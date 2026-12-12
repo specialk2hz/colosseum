@@ -2,7 +2,7 @@
 
 Every client and server command Colosseum accepts, what it does, which ruleset it belongs to, and whether it is server-only.
 
-Generated from `tools/counts.py --list commands` and annotated. **The counts accrue by layer**, in the order the donors were merged; `tools/counts.py` measures the finished tree, so what it prints today is the last of them: **122** (106 upstream plus the fork's `sv igstats`, `mapvote`, `captimes`, `ig_status`, `role`, `rolemenu`, `ig_rolesaw`, `hudrole`, `hudspeed`, `hudteam`, `ig_myrole` and `chasemode`; and the weapons mod's `slot`, `slotdown`, `slotup` and `arsdebug`).
+Generated from `tools/counts.py --list commands` and annotated. **The counts accrue by layer**, in the order the donors were merged; `tools/counts.py` measures the finished tree, so what it prints today is the last of them: **123** (106 upstream plus the fork's `sv igstats`, `mapvote`, `captimes`, `ig_status`, `role`, `rolemenu`, `ig_rolesaw`, `hudrole`, `hudspeed`, `hudteam`, `ig_myrole` and `chasemode`; and the weapons mod's `slot`, `slotdown`, `slotup`, `arsdebug` and `sabercolor`).
 
 ## Inherited from baseq2
 
@@ -34,6 +34,7 @@ tools/counts.py --list commands
 | `chasemode` | With `ig_chasemodes 1`, chasing a player (IG-80): the next camera mode, or `chasemode smooth|shoulder|eyes|butt|classic`; the mouse orbits, forward/back zoom |
 | `slot`, `slotdown`, `slotup` | With `arsenal 1`: `slot N` brings up the gun last used on key N. `slotdown N` / `slotup N` are a held key: the gun last used comes up on the press, the wheel (`weapnext` / `weapprev`) moves along that key's guns on a strip while it is held, and the release takes the gun under the cursor. Bind with an alias: `alias +s2 "cmd slotdown 2"; alias -s2 "cmd slotup 2"; bind 2 +s2` |
 | `arsdebug` | With `arsenal 1`, for testing: logs the state of your weapon (gun, state, frame, pending change, grenade timer, ammo) to the server console as an `arsstall` line. The same line is logged by itself when a person holds fire for a second and a half and the gun does nothing |
+| `sabercolor` | With `arsenal 1`, for testing: `sabercolor red|green|blue|yellow|orange` sets the colour of your saber's blade, and with it the effect a cut leaves, until your next life picks one at random again |
 | `ig_myrole` | Quake III bots only (IG-74): the bot's CTF role and what it does for the team, for the team roles panel; ignored from people |
 | `captimes` | CTF with `ig_captimes 1` (IG-52): the map's fastest captures, players and the best bot |
 | `ig_rolesaw` | Quake III bots only (IG-62): the brain's reading of a human's CTF role, for `role` and the My Role row; ignored from people |

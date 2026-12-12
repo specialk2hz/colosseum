@@ -24,32 +24,39 @@ of the License, or (at your option) any later version.
 #include "g_local.h"
 #include "arsenal/arsenal.h"
 
-#define SABER_DAMAGE        50
-#define SABER_BACKSTAB      150
+#define SABER_DAMAGE        35
+#define SABER_BACKSTAB      90      // with the lunge's nick: 100, an unarmored player without the mega health
 #define SABER_BACK_DOT      0.5f    // victim looking this much away from the attacker = cut from behind
 #define SABER_REACH         96.0f   // how far the cut reaches from the eye
 #define SABER_SWING_FRAMES  7       // server frames a swing takes: one slow sweep, not quick jabs
 #define SABER_SWING_ARC     0.9f    // how far to each side of the crosshair the cut sweeps (tangent: ~42 degrees)
 #define SABER_SWING_GAP     2       // frames between swings while fire is held
 #define SABER_DEFLECT_R     90.0f   // an energy shot this near the blade during a swing is sent back
+#define SABER_DEFLECT_TRUE  0.7f    // share of deflects that lead a moving shooter; the rest go where they stood
+#define SABER_DEFLECT_OFF   24.0f   // and are up to this far off, in units
 #define SABER_LUNGE_RANGE   300.0f
 #define SABER_LUNGE_CONE    0.90f   // cosine of the angle off the crosshair (about 25 degrees)
 #define SABER_LUNGE_PAST    48.0f   // how far behind the target the lunge ends
 #define SABER_LUNGE_DAMAGE  10      // a nick: the lunge is for getting behind them, the backstab does the damage
 #define SABER_LUNGE_DELAY   4.0f    // seconds between lunges
+// Each blade colour leaves its own effect on a plain cut (never on a backstab or the lunge's nick).
+#define SABER_STEAL         25      // red: health the cut gives the one with the blade, not at once:
+#define SABER_STEAL_STEP    5       //   this much at a time,
+#define SABER_STEAL_TICK    5       //   every so many server frames, each with the regeneration rune's heartbeat
+enum { SABER_RED, SABER_GREEN, SABER_BLUE, SABER_YELLOW, SABER_ORANGE };   // as saber_colours
 
-// The blade takes a new colour every life (Billy, 2026-12-12).  Quake 2's own laser colours, by palette.
+// The blade takes a new colour every life (Billy, 2026-12-12).  Five of them: white was tried and
+// dropped, no effect fitted it.  Quake 2's own laser colours, by palette.
 static const int saber_colours[] = {
     (int)0xf2f2f0f0,    // red
     (int)0xd0d1d2d3,    // green
     (int)0xf3f3f1f1,    // blue
     (int)0xdcdddedf,    // yellow
     (int)0xe0e1e2e3,    // orange
-    (int)0x0f0f0f0f,    // white
 };
 static const char *const saber_models[] = {     // same order
     "models/weapons/v_arsaber/red.md2", "models/weapons/v_arsaber/green.md2", "models/weapons/v_arsaber/blue.md2",
-    "models/weapons/v_arsaber/yellow.md2", "models/weapons/v_arsaber/orange.md2", "models/weapons/v_arsaber/white.md2",
+    "models/weapons/v_arsaber/yellow.md2", "models/weapons/v_arsaber/orange.md2",
 };
 // Sounds.  Billy's test server uses the saber sounds of his own copy of Star Wars Quake, from a pack
 // on his client only; they are not ours to ship (their readme forbids passing parts on), so they are
@@ -75,7 +82,8 @@ static const char *const saber_swing_snd[4] = { "misc/lasfly.wav", "misc/lasfly.
 
 #define SABER_VIEWMODEL 0       // 1 = the blade is the view model (unseen with cl_gun 0), 0 = beams
 #define SABER_BEAM_SCALE 1.2f   // the beam blade is the model's pose, this much bigger and further out: just outside the body
-#define SABER_LEAD      0.1f    // seconds the blade is placed ahead along the player's velocity, plus their ping
+#define SABER_FWD       13.0f   // how far ahead of the eye the hand is held (20 looked too far off when standing still)
+#define SABER_LEAD      0.13f   // seconds the blade is placed ahead along the player's velocity, plus their ping
 #define SABER_BLADE_LEN 27.0f   // as mksaber.py's BLADE_LEN
 #define SABER_BEAMS     3
 #define SABER_COLOURS   ((int)(sizeof(saber_colours) / sizeof(saber_colours[0])))
@@ -90,6 +98,8 @@ typedef struct {
     int     streak_until;   // the blade is drawn as the lunge's path up to this frame
     vec3_t  streak_from;
     int     colour;         // index into saber_colours, picked each life
+    int     steal;          // red: health still owed to the player
+    int     steal_next;
     int     swing_end;      // framenum the last swing ended
     int     stock_frame;    // the stand-in's own gun frame, while ours is shown
     bool    has_stock;
@@ -205,6 +215,40 @@ static void ARS_SaberSparks(vec3_t pos, vec3_t dir)
     gi.multicast(pos, MULTICAST_PVS);
 }
 
+// What the blade's colour does to a player it cuts.  Each one shows: on the victim for everyone
+// (ars_status.c's shells and particles, or the throw itself), and for the one with the blade.
+static void ARS_SaberColourHit(edict_t *ent, ars_saber_t *s, edict_t *victim, vec3_t point)
+{
+    int i;
+
+    switch (s->colour % SABER_COLOURS) {
+    case SABER_ORANGE:
+        ARS_Afflict(victim, ent, ARS_FIRE);
+        break;
+    case SABER_BLUE:
+        ARS_Afflict(victim, ent, ARS_COLD);
+        break;
+    case SABER_YELLOW:
+        ARS_Afflict(victim, ent, ARS_SHOCK);
+        break;
+    case SABER_GREEN:
+        ARS_Afflict(victim, ent, ARS_POISON);
+        break;
+    case SABER_RED:     // lifesteal: blood leaves them, health comes to the blade's owner
+        for (i = 0; i < 3; i++) {
+            gi.WriteByte(svc_temp_entity);
+            gi.WriteByte(TE_MOREBLOOD);     // read as a position and a direction
+            gi.WritePosition(point);
+            gi.WriteDir(vec3_origin);
+            gi.multicast(point, MULTICAST_PVS);
+        }
+        s->steal += SABER_STEAL;    // paid out a little at a time, in ARS_SaberFrame
+        if (s->steal > 2 * SABER_STEAL)
+            s->steal = 2 * SABER_STEAL;
+        break;
+    }
+}
+
 // One cut.  A kill makes the lunge ready again.
 static void ARS_SaberCut(edict_t *ent, ars_saber_t *s, edict_t *victim, vec3_t dir, vec3_t point, int damage)
 {
@@ -224,6 +268,8 @@ static void ARS_SaberCut(edict_t *ent, ars_saber_t *s, edict_t *victim, vec3_t d
         damage = SABER_BACKSTAB;
     gi.sound(ent, CHAN_WEAPON, gi.soundindex(back ? SABER_SND_STRIKE2 : SABER_SND_STRIKE1), 1, ATTN_NORM, 0);
     T_Damage(victim, ent, ent, dir, point, vec3_origin, damage, back ? 300 : 120, 0, MOD_CHAINFIST);
+    if (victim->client && !back && damage == SABER_DAMAGE && victim->health > 0)
+        ARS_SaberColourHit(ent, s, victim, point);
     if (victim->client && victim->health < 1)
         s->lunge_next = 0;
 }
@@ -235,7 +281,7 @@ static void ARS_SaberDeflect(edict_t *ent, vec3_t eye, vec3_t forward)
     vec3_t blade, d, back;
     edict_t *e, *from;
     float speed;
-    int i;
+    int i, j;
 
     VectorMA(eye, 48, forward, blade);
     for (i = game.maxclients + 1, e = g_edicts + i; i < globals.num_edicts; i++, e++) {
@@ -257,6 +303,11 @@ static void ARS_SaberDeflect(edict_t *ent, vec3_t eye, vec3_t forward)
         if (from && from->inuse && from != ent) {
             VectorSubtract(from->s.origin, e->s.origin, back);
             back[2] += from->viewheight * 0.5f;
+            if (random() < SABER_DEFLECT_TRUE)      // a true return: aimed at where they will be
+                VectorMA(back, VectorLength(back) / speed, from->velocity, back);
+            else                                    // a loose one: at where they stood, and a little off
+                for (j = 0; j < 3; j++)
+                    back[j] += crandom() * SABER_DEFLECT_OFF;
         } else {
             VectorNegate(e->velocity, back);
         }
@@ -373,6 +424,19 @@ void ARS_SaberFrame(edict_t *ent)
     s->use_down = use;
     attack = s->attack;
     s->attack = false;
+    if (s->steal > 0 && ent->health > 0 && !ent->deadflag) {    // red's stolen health trickles in
+        if (level.framenum >= s->steal_next) {
+            n = min(s->steal, SABER_STEAL_STEP);
+            s->steal -= n;
+            s->steal_next = level.framenum + SABER_STEAL_TICK;
+            if (ent->health < ent->max_health)
+                ent->health = min(ent->health + n, ent->max_health);
+            cl->bonus_alpha = 0.15f;    // the pickup flash, faint
+            gi.sound(ent, CHAN_AUTO, gi.soundindex("ctf/tech4.wav"), 1, ATTN_NORM, 0);    // the regeneration rune's heartbeat
+        }
+    } else {
+        s->steal = 0;
+    }
     was = s->in_hand;
     s->in_hand = !level.intermission_framenum && ARS_SaberInHand(ent);
 
@@ -441,7 +505,7 @@ void ARS_SaberFrame(edict_t *ent)
         hr = 9;
         hz = -10;
         lean = 0.30f;
-        fwd = 20;
+        fwd = SABER_FWD;
         VectorCopy(forward, cutdir);
     } else {
         side = (s->swings & 1) ? 1.0f : -1.0f;
@@ -452,7 +516,7 @@ void ARS_SaberFrame(edict_t *ent)
         hr = side * (12 - 21 * t);          // the hand crosses the view
         hz = -9 + 3.5f * sinf(M_PI * t) - 1.5f * t;
         lean = 0.20f + 0.70f * sinf(M_PI * t);  // leans out toward the enemy in the middle
-        fwd = 20 + 3 * sinf(M_PI * t);
+        fwd = SABER_FWD + 3 * sinf(M_PI * t);
         k = side * SABER_SWING_ARC * (1 - 2 * t);   // the cut follows the blade across the crosshair
         VectorMA(forward, k, right, cutdir);
         VectorMA(cutdir, -0.3f * k, up, cutdir);
@@ -521,7 +585,28 @@ void ARS_SaberSpawn(edict_t *ent)
     ars_saber_t *s = ARS_Saber(ent);
 
     if (s)
+        s->steal = 0;
+    if (s)
         s->colour = (s->colour + 1 + (int)(random() * (SABER_COLOURS - 1))) % SABER_COLOURS;
+}
+
+// `sabercolor red|green|blue|yellow|orange`: the blade's colour now, for trying the effects.
+bool ARS_SaberCommand(edict_t *ent, const char *cmd)
+{
+    static const char *const names[] = { "red", "green", "blue", "yellow", "orange" };
+    ars_saber_t *s = ARS_Saber(ent);
+    int i;
+
+    if (Q_stricmp(cmd, "sabercolor"))
+        return false;
+    for (i = 0; s && i < SABER_COLOURS; i++)
+        if (!Q_stricmp(gi.argv(1), names[i])) {
+            s->colour = i;
+            gi.cprintf(ent, PRINT_HIGH, "saber: %s\n", names[i]);
+            return true;
+        }
+    gi.cprintf(ent, PRINT_HIGH, "sabercolor red|green|blue|yellow|orange\n");
+    return true;
 }
 
 // The shared gauge: the lunge coming back.

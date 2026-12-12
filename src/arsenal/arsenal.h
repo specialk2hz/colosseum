@@ -30,7 +30,15 @@ void ARS_SaberThink(edict_t *ent);                  // p_weapon.c Weapon_Ionripp
 void ARS_SaberFrame(edict_t *ent);                  // once a server frame
 void ARS_SaberClear(edict_t *ent);
 void ARS_SaberPrecache(void);                       // g_spawn.c: a map starts
+bool ARS_SaberCommand(edict_t *ent, const char *cmd);  // `sabercolor <name>`: picks the blade's colour, for tests
 void ARS_SaberSpawn(edict_t *ent);                  // a new life: the blade's colour is picked again
+
+// ars_status.c -- effects a hit leaves on a player, shared by every gun
+enum { ARS_FIRE, ARS_POISON, ARS_COLD, ARS_SHOCK, ARS_FLASH, ARS_STATUS_COUNT };
+void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind);
+void ARS_StatusFrame(edict_t *ent);                 // p_view.c: the end of each client's frame
+void ARS_StatusMove(edict_t *ent, usercmd_t *ucmd); // p_client.c ClientThink: a cold player moves slower
+void ARS_StatusClear(edict_t *ent);
 
 // ars_blaster.c
 bool ARS_BoltBounce(edict_t *self, edict_t *other, cplane_t *plane);   // g_weapon.c blaster_touch: wall bounce

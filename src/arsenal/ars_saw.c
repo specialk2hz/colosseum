@@ -22,13 +22,13 @@ of the License, or (at your option) any later version.
 #include "g_local.h"
 #include "arsenal/arsenal.h"
 
-#define SAW_HEAT_TIME   4.0f    // seconds of sawing from cold to a stall
+#define SAW_HEAT_TIME   5.0f    // seconds of sawing from cold to a stall
 #define SAW_COOL_TIME   2.5f    // seconds from full heat to cold
 #define SAW_STALL       1.5f    // seconds the saw is dead after a stall
 #define SAW_REACH       96.0f   // the blade hurts from a little way off (the stock Chainfist: 64)
 #define SAW_DAMAGE      8       // a server frame on a player: 80 a second, 100 health in about 1.3 s
 #define SAW_CLIMB_SPEED 240.0f  // upward speed while sawing into a wall
-#define SAW_CLIMB_HEAT  2.0f    // climbing heats this many times faster: about 400 units of wall
+#define SAW_CLIMB_HEAT  2.0f    // climbing heats this many times faster: about 600 units of wall
 #define SAW_DEFLECT_R   72.0f   // how near the blade a shot must be
 #define SAW_DEFLECT_HEAT 0.25f  // heat a deflect adds (1 = full)
 #define SAW_DASH_SPEED  750.0f
@@ -273,8 +273,9 @@ void ARS_SawFrame(edict_t *ent)
         tr = gi.trace(start, mins, maxs, end, ent, MASK_SHOT);
         if (tr.fraction < 1 && tr.ent && tr.ent != world && tr.ent->takedamage) {
             T_Damage(tr.ent, ent, ent, forward, tr.endpos, tr.plane.normal, SAW_DAMAGE, 10, 0, MOD_CHAINFIST);
-        } else if (tr.fraction < 1 && tr.plane.normal[2] > -0.5f && tr.plane.normal[2] < 0.5f) {
-            // a wall: up it goes
+        } else if (tr.fraction < 1 && tr.ent && (tr.ent == world || tr.ent->solid == SOLID_BSP) &&
+                   tr.plane.normal[2] > -0.5f && tr.plane.normal[2] < 0.5f) {
+            // a wall, and only a wall (the map or a door, never a player or a body): up it goes
             if (ent->velocity[2] < SAW_CLIMB_SPEED)
                 ent->velocity[2] = SAW_CLIMB_SPEED;
             ent->groundentity = NULL;

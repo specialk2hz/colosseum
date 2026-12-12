@@ -1293,6 +1293,7 @@ void ClientEndServerFrame(edict_t *ent)
     G_SetClientEvent(ent);
 
     G_SetClientEffects(ent);
+    ARS_StatusFrame(ent);   // ARS: fire, poison, cold and shock on a player, seen by all (arsenal)
 
     G_SetClientSound(ent);
 

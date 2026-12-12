@@ -4088,6 +4088,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 
         pm.cmd = *ucmd;
         IG_BotPmove(ent, &pm.s, &pm.cmd); // IG: bots land like Q2PRO clients (IG-14, IG-31)
+        ARS_StatusMove(ent, &pm.cmd);   // ARS: a cold player moves slower (arsenal)
 
         pm.trace = PM_trace;    // adds default parms
         pm.pointcontents = gi.pointcontents;

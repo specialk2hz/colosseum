@@ -284,6 +284,8 @@ bool ARS_Command(edict_t *ent, const char *cmd)
     if (!ARS_On() || (a = ARS_Client(ent)) == NULL)
         return false;
     ARS_Build();
+    if (ARS_SaberCommand(ent, cmd))
+        return true;
     if (!Q_stricmp(cmd, "arsdebug")) {
         ARS_Dump(ent, "asked");
         return true;
@@ -454,4 +456,5 @@ void ARS_ClientClear(edict_t *ent)
     ARS_BlasterClear(ent);
     ARS_SawClear(ent);
     ARS_SaberClear(ent);
+    ARS_StatusClear(ent);
 }
