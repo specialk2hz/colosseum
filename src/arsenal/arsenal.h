@@ -33,7 +33,7 @@ void ARS_SaberPrecache(void);                       // g_spawn.c: a map starts
 bool ARS_SaberCommand(edict_t *ent, const char *cmd);  // `sabercolor <name>`: picks the blade's colour, for tests
 void ARS_SaberSpawn(edict_t *ent);                  // a new life: the blade's colour is picked again
 
-// ars_flare.c
+// ars_flare.c -- the Riveter (the spike gun; first called the flare gun, its code keeps that name)
 void ARS_FlareThink(edict_t *ent);                  // p_weapon.c Weapon_Phalanx: the stand-in never fires
 void ARS_FlareFrame(edict_t *ent);                  // once a server frame
 void ARS_FlareClear(edict_t *ent);
@@ -41,7 +41,8 @@ void ARS_FlarePrecache(void);                       // g_spawn.c: a map starts
 bool ARS_FlareAmmo(edict_t *ent);                   // shells for a flare
 
 // ars_status.c -- effects a hit leaves on a player, shared by every gun
-enum { ARS_FIRE, ARS_POISON, ARS_COLD, ARS_SHOCK, ARS_FLASH, ARS_STATUS_COUNT };
+enum { ARS_FIRE, ARS_POISON, ARS_COLD, ARS_SHOCK, ARS_FLASH, ARS_FUEL, ARS_STATUS_COUNT };
+bool ARS_StatusOn(edict_t *ent, int kind);          // the effect is on the player now
 void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind);
 void ARS_Flame(edict_t *f, vec3_t foot, bool small);    // one flame entity this frame, its foot at `foot`
 void ARS_FlamePrecache(void);
@@ -61,3 +62,26 @@ void ARS_BlasterShot(edict_t *ent);                 // p_weapon.c Weapon_Blaster
 // ars_select.c
 int ARS_HudIdX(int x);     // g_stats.c sb_tourney_tail: the player ID line's place while arsenal is on
 int ARS_HudIdY(int y);
+
+// ars_hydra.c
+bool ARS_HydraFire(edict_t *ent, vec3_t start, vec3_t forward, int damage, int kick);  // p_weapon.c weapon_shotgun_fire
+void ARS_HydraFrame(edict_t *ent);                  // alt-fire (choke) on the +use button, once a server frame
+int ARS_HydraGauge(edict_t *ent, const char **label);
+void ARS_HydraClear(edict_t *ent);
+
+// ars_flamer.c
+void ARS_FlamerThink(edict_t *ent);                 // p_weapon.c Weapon_SuperShotgun: the stand-in never fires
+void ARS_FlamerFrame(edict_t *ent);                 // once a server frame
+void ARS_FlamerClear(edict_t *ent);
+void ARS_FlamerPrecache(void);                      // g_spawn.c: a map starts
+bool ARS_FlamerAmmo(edict_t *ent);                  // a cell for a puff
+void ARS_FuelIgnite(vec3_t pos, float radius, edict_t *by);     // every flame of the mod: fuel near it lights
+
+// ars_sweeper.c -- the Skeet Sweeper
+void ARS_SweeperShell(edict_t *ent);                // ars_status.c: the clay shell on somebody it hit
+void ARS_SweeperThink(edict_t *ent);                // p_weapon.c Weapon_ETF_Rifle: the stand-in never fires
+void ARS_SweeperFrame(edict_t *ent);                // once a server frame
+int ARS_SweeperGauge(edict_t *ent, const char **label);
+void ARS_SweeperClear(edict_t *ent);
+void ARS_SweeperPrecache(void);                     // g_spawn.c: a map starts
+bool ARS_SweeperAmmo(edict_t *ent);                 // shells for a shot

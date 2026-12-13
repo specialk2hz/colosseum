@@ -37,9 +37,9 @@ static const char *const ars_slotname[ARS_SLOTS] = {
 };
 // stand-ins, by pickup name; the first is the key's plain gun
 static const char *const ars_slotguns[ARS_SLOTS][ARS_PER] = {
-    [1] = { "Blaster", "Ionripper", "Chainfist", "Phalanx" },  // blaster, saber, chainsaw, flare gun
-    [2] = { "Shotgun", "Super Shotgun" },
-    [4] = { "Machinegun", "Chaingun", "ETF Rifle" },
+    [1] = { "Blaster", "Ionripper", "Chainfist", "Phalanx" },  // blaster, saber, chainsaw, Riveter (the spike gun)
+    [2] = { "Shotgun", "Super Shotgun", "ETF Rifle" },         // Hydra, flamethrower, Skeet Sweeper; the rest of key 2 not built
+    [4] = { "Machinegun", "Chaingun" },
     [5] = { "Plasma Beam" },
     [6] = { "Grenade Launcher", "Prox Launcher", "Grenades", "Trap", "Tesla" },
     [7] = { "Rocket Launcher" },
@@ -60,6 +60,7 @@ typedef struct {
     int     last[ARS_SLOTS];    // position last used on each key
     bool    used;               // has pressed +use at least once: knows the alt-fire bind
     int     told;               // spawns on which the alt-fire bind was explained
+    bool    intro;              // has heard the mod's intro on this connection
     bool    ready;              // set up: a zeroed entry would read as "key 0 held" and pin the strip on it
 } ars_client_t;
 
@@ -126,6 +127,21 @@ bool ARS_GunOn(const char *gun)
     return !off->string[0] || !Q_stristr(off->string, gun);
 }
 
+// What the strip calls a gun: the mod's own name where a stock item only stands in for it.
+static const char *ARS_ShownName(const gitem_t *it)
+{
+    static const char *const names[][2] = {
+        { "Blaster", "Blaster" }, { "Ionripper", "Saber" }, { "Chainfist", "Chainsaw" }, { "Phalanx", "Riveter" },
+        { "Shotgun", "Hydra" }, { "Super Shotgun", "Flamethrower" }, { "ETF Rifle", "Skeet Sweeper" },
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+        if (!Q_stricmp(it->pickup_name, names[i][0]))
+            return names[i][1];
+    return it->pickup_name;
+}
+
 // the mod's name for a stand-in, NULL = not one of the mod's guns yet
 static const char *ARS_GunName(const gitem_t *it)
 {
@@ -136,7 +152,13 @@ static const char *ARS_GunName(const gitem_t *it)
     if (!Q_stricmp(it->pickup_name, "Ionripper"))
         return "saber";
     if (!Q_stricmp(it->pickup_name, "Phalanx"))
-        return "flare";
+        return "riveter";
+    if (!Q_stricmp(it->pickup_name, "Shotgun"))
+        return "hydra";
+    if (!Q_stricmp(it->pickup_name, "Super Shotgun"))
+        return "flamethrower";
+    if (!Q_stricmp(it->pickup_name, "ETF Rifle"))
+        return "sweeper";
     return NULL;
 }
 
@@ -147,7 +169,11 @@ static int ARS_Gauge(edict_t *ent, const char **label)
 
     if (g < 0)
         g = ARS_SawGauge(ent, label);
-    return g >= 0 ? g : ARS_SaberGauge(ent, label);
+    if (g < 0)
+        g = ARS_SaberGauge(ent, label);
+    if (g < 0)
+        g = ARS_HydraGauge(ent, label);
+    return g >= 0 ? g : ARS_SweeperGauge(ent, label);
 }
 
 static void ARS_Build(void)
@@ -192,8 +218,12 @@ static bool ARS_Usable(edict_t *ent, const gitem_t *it)
         return false;   // turned off on this server
     if (name && !strcmp(name, "saber"))
         return true;    // the stand-in's cells are not the saber's: it needs no ammo
-    if (name && !strcmp(name, "flare"))
+    if (name && !strcmp(name, "riveter"))
         return ARS_FlareAmmo(ent);  // shells, not the stand-in's slugs
+    if (name && !strcmp(name, "flamethrower"))
+        return ARS_FlamerAmmo(ent); // cells, not the stand-in's shells
+    if (name && !strcmp(name, "sweeper"))
+        return ARS_SweeperAmmo(ent);    // shells, not the stand-in's flechettes
     if (!it->ammo)
         return true;
     if ((ammo = FindItem(it->ammo)) == NULL)
@@ -390,6 +420,7 @@ bool ARS_Command(edict_t *ent, const char *cmd)
 int ARS_HudIdX(int x) { return gi.cvar("arsenal", "0", 0)->integer ? ARS_ID_X : x; }
 int ARS_HudIdY(int y) { return gi.cvar("arsenal", "0", 0)->integer ? ARS_ID_Y : y; }
 
+#define ARS_INTRO       "arsenal/intro.wav"    // our own, in the client pack: played once to a player who joins
 #define ARS_TELL        3   // lives on which a player who has never pressed +use is told the bind
 #define ARS_GAUGE_PICS  1   // 1: the gauge is a picture from the client pack; 0: a text bar, no pack needed
 #define ARS_GAUGE_W     93  // the picture's width (mkgauge.py GAUGE_W)
@@ -413,6 +444,9 @@ void ARS_Hud(edict_t *ent)
     ARS_SawFrame(ent);      // before the blaster, which uses up the +use press
     ARS_SaberFrame(ent);
     ARS_FlareFrame(ent);
+    ARS_HydraFrame(ent);
+    ARS_FlamerFrame(ent);
+    ARS_SweeperFrame(ent);
     ARS_BlasterFrame(ent);
     if (a->held >= 0)
         a->until = level.time + ARS_LINGER;
@@ -463,12 +497,47 @@ void ARS_Hud(edict_t *ent)
     }
     if (strip && cur >= 0) {
         len = strlen(s);
-        Q_snprintf(s + len, sizeof(s) - len, " xv 0 yb %d cstring \"%s\"", ARS_Y_NAME, ars_gun[slot][cur]->pickup_name);
+        Q_snprintf(s + len, sizeof(s) - len, " xv 0 yb %d cstring \"%s\"", ARS_Y_NAME, ARS_ShownName(ars_gun[slot][cur]));
     }
     ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
     gi.WriteByte(svc_layout);
     gi.WriteString(s);
     gi.unicast(ent, false);
+}
+
+// A player who has just entered and is still an observer hears the intro better away from the fight:
+// they start at the deathmatch spawn point farthest from everybody who is playing (game sounds fade
+// with distance; the intro is played by their own client and does not).  They are free to fly off.
+static void ARS_QuietSpot(edict_t *ent)
+{
+    edict_t *spot = NULL, *best = NULL, *e;
+    float d, near, far = -1;
+    int i;
+
+    while ((spot = G_Find(spot, FOFS(classname), "info_player_deathmatch")) != NULL) {
+        near = 99999;
+        for (i = 1; i <= game.maxclients; i++) {
+            e = g_edicts + i;
+            if (!e->inuse || e == ent || !e->client || e->health <= 0 || G_IsObserver(e))
+                continue;
+            d = Distance(e->s.origin, spot->s.origin);
+            if (d < near)
+                near = d;
+        }
+        if (near > far) {
+            far = near;
+            best = spot;
+        }
+    }
+    if (!best)
+        return;
+    VectorCopy(best->s.origin, ent->s.origin);
+    ent->s.origin[2] += 9;
+    VectorCopy(ent->s.origin, ent->s.old_origin);
+    for (i = 0; i < 3; i++)
+        ent->client->ps.pmove.origin[i] = COORD2SHORT(ent->s.origin[i]);
+    VectorClear(ent->velocity);
+    gi.linkentity(ent);
 }
 
 void ARS_Spawn(edict_t *ent)
@@ -481,6 +550,16 @@ void ARS_Spawn(edict_t *ent)
         return;
     ARS_Build();
     ARS_SaberSpawn(ent);
+    // The mod's intro, once for each connection (not again on a map change: this record is cleared
+    // only when the player leaves) and to that player alone: their client is told to play it.
+    if ((a = ARS_Client(ent)) != NULL && !a->intro) {
+        a->intro = true;
+        gi.WriteByte(svc_stufftext);
+        gi.WriteString("play " ARS_INTRO "\n");
+        gi.unicast(ent, true);
+        if (G_IsObserver(ent))
+            ARS_QuietSpot(ent);
+    }
     // Alt-fire is the +use button, which has no default key: say so on a new player's first lives, until
     // they have pressed it once.
     if ((a = ARS_Client(ent)) != NULL && !a->used && a->told < ARS_TELL) {
@@ -518,5 +597,8 @@ void ARS_ClientClear(edict_t *ent)
     ARS_SawClear(ent);
     ARS_SaberClear(ent);
     ARS_FlareClear(ent);
+    ARS_HydraClear(ent);
+    ARS_FlamerClear(ent);
+    ARS_SweeperClear(ent);
     ARS_StatusClear(ent);
 }

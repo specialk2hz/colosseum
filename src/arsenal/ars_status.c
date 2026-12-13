@@ -12,6 +12,7 @@ of the License, or (at your option) any later version.
 //   poison  health ticks down past armor; anything that heals cures it; players who come near catch it
 //   cold    the player moves slower (the full freeze comes with the freeze guns)
 //   flash   a person's screen goes white and clears; a bot cannot fire and its aim wanders
+//   fuel    soaked: harmless until any fire touches them, then they burn three times as long; water washes it off
 //   shock   hurts like fire while the screen shakes, aim untouched, and at the hit an arc jumps to players standing near
 // All of them end when the player dies.  It runs for people and bots alike.
 //
@@ -23,15 +24,17 @@ of the License, or (at your option) any later version.
 #define FIRE_TIME       3.0f    // seconds
 #define FIRE_TICK       5       // server frames between burns
 #define FIRE_DAMAGE     3       // each burn: 18 in all, so two saber cuts and their burn do not kill 100 health
-// The flame itself.  FIRE_OWN_MODEL 1: an animated flame model, in a player's height and a small one
-// for a flare.  It is WOD-X's, from Billy's own copy, in a pack on his client only: not ours to ship,
-// so it is in no repository and not on the server (as the saber's sounds).  0: Quake 2's own big
-// explosion sprite, whose last frames are plain flames, stands in.
+// The flame itself.  FIRE_OWN_MODEL 1: the mod's own flame sprites (tools/arsenal/mkfire.py, in the
+// client pack), built from filmed fire that is in the public domain: a standing fire in a player's
+// height and a small one for a flare, the same film as the flamethrower's puffs, so every fire of the
+// mod has one, realistic look.  (WOD-X's flame model, then flames drawn by formula, were used before:
+// the one did not go with the flamethrower's stream, the other read as a cartoon.)  0: Quake 2's
+// own big explosion sprite, whose last frames are plain flames, stands in and needs no pack.
 #define FIRE_OWN_MODEL  1
-#define FIRE_MODEL      "models/fire/tris.md2"      // 64 units tall, its foot at the origin
-#define FIRE_MODEL_SMALL "models/arsfire/small.md2" // the same at 0.4 of the size
-#define FIRE_LOOP0      6       // its burning frames, over and over: 6..15
-#define FIRE_LOOPN      10
+#define FIRE_MODEL      "sprites/arsflame.sp2"      // 84 units tall, its foot at the origin
+#define FIRE_MODEL_SMALL "sprites/arsflame_s.sp2"   // the same at 0.4 of the size
+#define FIRE_LOOP0      0       // its frames, over and over
+#define FIRE_LOOPN      10      // mkfire.py FLAME_FRAMES
 #define FIRE_DIP        0.3f    // chance each server frame that a flame's light is out for that frame
 #define FIRE_FLAMES     (FIRE_OWN_MODEL ? 1 : 2)    // flames on a burning player
 #define FIRE_FRAME0     8       // the big explosion sprite ends in plain orange flames: frames 8..11
@@ -51,6 +54,8 @@ of the License, or (at your option) any later version.
 #define SHOCK_ARC_DMG   15
 #define FLASH_TIME      1.5f    // blinded: a person's screen goes white and clears; a bot cannot fire and loses its aim
 #define FLASH_AIM       40.0f   // degrees a blinded bot's aim is thrown about
+#define FUEL_TIME       15.0f   // soaked in the flamethrower's fuel: nothing happens until a fire reaches them
+#define FUEL_FIRE_TIME  9.0f    // then they burn this long, three times the usual
 
 typedef struct {
     int     until[ARS_STATUS_COUNT];    // framenum each effect ends, 0 = not on
@@ -146,7 +151,7 @@ void ARS_Flame(edict_t *f, vec3_t foot, bool small)
     VectorCopy(foot, f->s.origin);
     if (FIRE_OWN_MODEL) {
         f->s.modelindex = gi.modelindex(small ? FIRE_MODEL_SMALL : FIRE_MODEL);
-        f->s.renderfx = RF_FULLBRIGHT | RF_TRANSLUCENT;
+        f->s.renderfx = 0;
         f->s.frame = FIRE_LOOP0 + (level.framenum + (f - g_edicts)) % FIRE_LOOPN;
     } else {
         f->s.modelindex = gi.modelindex("sprites/s_explo2.sp2");
@@ -211,17 +216,27 @@ static void ARS_StatusFlames(edict_t *ent, ars_status_t *st, bool on)
 // A hit leaves an effect on a player.  A second hit starts its time again.
 void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind)
 {
-    static const float secs[ARS_STATUS_COUNT] = { FIRE_TIME, POISON_TIME, COLD_TIME, SHOCK_TIME, FLASH_TIME };
+    static const float secs[ARS_STATUS_COUNT] = { FIRE_TIME, POISON_TIME, COLD_TIME, SHOCK_TIME, FLASH_TIME, FUEL_TIME };
     ars_status_t *st = ARS_Status(victim);
     edict_t *e;
     vec3_t d;
     bool was;
-    int i;
+    int i, until;
 
     if (!ARS_Enabled() || !st || kind < 0 || kind >= ARS_STATUS_COUNT || victim->health < 1)
         return;
+    // Fuel and fire meet, whichever comes second: the fuel is used up and the fire lasts far longer.
+    if (kind == ARS_FUEL && st->until[ARS_FIRE])
+        kind = ARS_FIRE, st->until[ARS_FUEL] = 1;
     was = st->until[kind] != 0;     // a flare renews fire every frame: no sound each time
-    st->until[kind] = level.framenum + (int)(secs[kind] * BASE_FRAMERATE);
+    until = level.framenum + (int)(secs[kind] * BASE_FRAMERATE);
+    if (kind == ARS_FIRE && st->until[ARS_FUEL]) {
+        until = level.framenum + (int)(FUEL_FIRE_TIME * BASE_FRAMERATE);
+        st->until[ARS_FUEL] = 0;
+        gi.sound(victim, CHAN_BODY, gi.soundindex("player/burn2.wav"), 1, ATTN_NORM, 0);
+    }
+    if (until > st->until[kind])    // a new hit never shortens what is already on
+        st->until[kind] = until;
     st->by[kind] = attacker;
     st->health = victim->health;
     switch (kind) {
@@ -303,6 +318,7 @@ void ARS_StatusFrame(edict_t *ent)
 
     if (!st || !ARS_Enabled())
         return;
+    ARS_SweeperShell(ent);
     if (ent->health < 1 || ent->deadflag || level.intermission_framenum) {
         memset(st->until, 0, sizeof(st->until));
         ARS_StatusFlames(ent, st, false);
@@ -312,6 +328,8 @@ void ARS_StatusFrame(edict_t *ent)
         st->until[ARS_POISON] = 0;      // healed: cured
     if (st->until[ARS_FIRE] && ent->waterlevel >= 2)
         st->until[ARS_FIRE] = 0;        // put out
+    if (st->until[ARS_FUEL] && ent->waterlevel >= 2)
+        st->until[ARS_FUEL] = 0;        // washed off
     for (i = 0; i < ARS_STATUS_COUNT; i++)
         if (st->until[i] && level.framenum >= st->until[i])
             st->until[i] = 0;
@@ -321,7 +339,12 @@ void ARS_StatusFrame(edict_t *ent)
     cold = st->until[ARS_COLD] != 0;
     shock = st->until[ARS_SHOCK] != 0;
 
+    if (st->until[ARS_FUEL]) {      // soaked: brown drips, and a murky screen for the one soaked
+        ARS_StatusPuff(ent, 8, 0x50 + (Q_rand() & 3));
+        ARS_StatusTint(cl, 0.45f, 0.35f, 0.1f, 0.18f);
+    }
     if (fire) {
+        ARS_FuelIgnite(ent->s.origin, 30, ARS_StatusBy(ent, st, ARS_FIRE));  // a burning player lights fuel they touch
         ARS_StatusPuff(ent, 8, 0xe0 + (Q_rand() & 3));
         ARS_StatusTint(cl, 1.0f, 0.45f, 0.0f, 0.22f);
         if (!(level.framenum % FIRE_TICK))
@@ -376,6 +399,13 @@ void ARS_StatusMove(edict_t *ent, usercmd_t *ucmd)
         return;
     ucmd->forwardmove *= COLD_SPEED;
     ucmd->sidemove *= COLD_SPEED;
+}
+
+bool ARS_StatusOn(edict_t *ent, int kind)
+{
+    ars_status_t *st = ARS_Status(ent);
+
+    return st && kind >= 0 && kind < ARS_STATUS_COUNT && st->until[kind] != 0;
 }
 
 void ARS_StatusClear(edict_t *ent)

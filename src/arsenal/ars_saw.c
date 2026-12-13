@@ -233,6 +233,13 @@ void ARS_SawFrame(edict_t *ent)
         if (s->heat < 0)
             s->heat = 0;
         s->dash_until = 0;
+        // Its idle loop goes with it.  The stock guns clear the looping sound as they fire or idle;
+        // the mod's stand-ins that never fire (Riveter, flamethrower, Skeet Sweeper, saber) do not, so a
+        // life that began with the saw kept its sound under the next gun.
+        if (cl->weapon_sound && (!cl->pers.weapon || Q_stricmp(cl->pers.weapon->pickup_name, "Chainfist")) &&
+            (cl->weapon_sound == gi.soundindex(SAW_SOUND_IDLE) || cl->weapon_sound == gi.soundindex("weapons/sawidle.wav") ||
+             cl->weapon_sound == gi.soundindex("weapons/sawhit.wav")))
+            cl->weapon_sound = 0;
         return;
     }
 

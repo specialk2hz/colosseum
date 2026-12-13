@@ -1808,7 +1808,8 @@ static void weapon_shotgun_fire(edict_t *ent)
 //PGM
     }
 
-    if (deathmatch->value)
+    if (ARS_HydraFire(ent, start, forward, damage, kick)) {    // ARS: the Hydra's barrels and choke (arsenal)
+    } else if (deathmatch->value)
         fire_shotgun(ent, start, forward, damage, kick, 500, 500, DEFAULT_DEATHMATCH_SHOTGUN_COUNT, MOD_SHOTGUN);
     else
         fire_shotgun(ent, start, forward, damage, kick, 500, 500, DEFAULT_SHOTGUN_COUNT, MOD_SHOTGUN);
@@ -1891,6 +1892,7 @@ void Weapon_SuperShotgun(edict_t *ent)
     static const int pause_frames[] = {29, 42, 57, 0};
     static const int fire_frames[]  = {7, 0};
 
+    ARS_FlamerThink(ent);   // ARS: as the flamethrower's stand-in the Super Shotgun never fires (arsenal)
     Weapon_Generic(ent, 6, 17, 57, 61, pause_frames, fire_frames, weapon_supershotgun_fire);
 
     // RAFAEL
@@ -2745,6 +2747,7 @@ void Weapon_ETF_Rifle(edict_t *ent)
 {
     const gitem_t *held = ent->client->pers.weapon;
 
+    ARS_SweeperThink(ent);  // ARS: as the Skeet Sweeper's stand-in the ETF Rifle never fires (arsenal)
     Weapon_ETF_Rifle_Frame(ent);
 
     // Quad Fire, the whole frame as Weapon_ChainFist says: the loop back to

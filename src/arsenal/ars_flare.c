@@ -4,9 +4,10 @@ modify it under the terms of the GNU General Public License
 as published by the Free Software Foundation; either version 2
 of the License, or (at your option) any later version.
 */
-// src/arsenal/ars_flare.c -- key 1: the flare gun (prototype, 2026-12-12).  The Phalanx stands in as
+// src/arsenal/ars_flare.c -- key 1: the Riveter, first called the flare gun (prototype, 2026-12-12;
+// renamed 2026-12-13, the code keeps "flare" for the gun and its spikes).  The Phalanx stands in as
 // the inventory item only; under `arsenal 1` it never fires.
-// Off for a server with "flare" in `arsenal_off`.
+// Off for a server with "riveter" in `arsenal_off`.
 //
 // Primary: a flare, for a few shells: a red-hot spike that drives into what it hits and burns at its head:
 //   on a floor, wall or ceiling it is a trap -- whoever comes close is set on fire, its owner too;
@@ -37,7 +38,7 @@ of the License, or (at your option) any later version.
 #define FLARE_BURST         60      // the burst of a planted flare, at its centre
 #define FLARE_BURST_R       150.0f
 #define FLARE_BURST_DELAY   10      // server frames between bursts
-#define FLARE_LEN           16.0f   // from the entity's origin back to the spike's head: mkspike.py's LEN - SUNK
+#define FLARE_LEN           12.0f   // from the entity's origin back to the spike's head: mkspike.py's LEN - SUNK
 #define FLARE_SOUND_FIRE    "arsenal/flare_fire.wav"    // our own, in the client pack (silent without it)
 #define FLARE_SOUND_BURN    "arsfire/burn.wav"          // a burning loop from the private client pack (silent without it)
 #define FLARE_MODEL         "models/objects/arspike/tris.md2"
@@ -60,7 +61,7 @@ static ars_flare_t *ARS_Flare(edict_t *ent)
 
 static bool ARS_FlareOwns(edict_t *ent)
 {
-    return ARS_GunOn("flare") && ent->client && !(ent->flags & (FL_BOT | FL_BOTCLIENT));
+    return ARS_GunOn("riveter") && ent->client && !(ent->flags & (FL_BOT | FL_BOTCLIENT));
 }
 
 static bool ARS_FlareInHand(edict_t *ent)
@@ -166,6 +167,7 @@ void ars_flare_think(edict_t *self)
         VectorMA(self->s.origin, -FLARE_LEN, self->movedir, d);
         ARS_FlareLight(self, d);
         ARS_Afflict(e, by, ARS_FIRE);
+        ARS_FuelIgnite(d, 30, by);
         return;
     }
     VectorMA(self->s.origin, -FLARE_LEN, self->movedir, head);  // planted: the flame at its head
@@ -173,6 +175,7 @@ void ars_flare_think(edict_t *self)
     self->s.skinnum = (int)((1.0f - (self->count - level.framenum) / (FLARE_LIFE * BASE_FRAMERATE)) * FLARE_COOL);
     self->s.skinnum = self->s.skinnum < 0 ? 0 : self->s.skinnum >= FLARE_COOL ? FLARE_COOL - 1 : self->s.skinnum;
     ARS_FlareLight(self, head);
+    ARS_FuelIgnite(head, 30, by);   // a flare is a fire: fuel near it lights
     for (i = 1, e = g_edicts + 1; i <= game.maxclients; i++, e++) {     // planted: a trap
         if (!e->inuse || e->health < 1 || e->deadflag || !e->takedamage)
             continue;
@@ -379,7 +382,7 @@ void ARS_FlarePrecache(void)
 {
     if (ARS_Enabled())
         ARS_FlamePrecache();
-    if (ARS_Enabled() && ARS_GunOn("flare"))
+    if (ARS_Enabled() && ARS_GunOn("riveter"))
         gi.modelindex(FLARE_MODEL);
 }
 

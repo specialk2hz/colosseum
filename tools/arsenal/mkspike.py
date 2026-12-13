@@ -14,8 +14,8 @@ The length here and FLARE_LEN in src/arsenal/ars_flare.c belong together.
 """
 import math, struct, sys, os
 
-LEN, HALF, TAPER = 19.0, 1.9, 5.0           # length, half the shaft's thickness, length of the point
-HEAD_X, HEAD_Y, HEAD_Z, HEAD_OFF = 1.9, 3.8, 3.0, 1.0    # the head: a flat block, set off to one side
+LEN, HALF, TAPER = 15.0, 1.1, 4.5           # length, half the shaft's thickness, length of the point
+HEAD_X, HEAD_Y, HEAD_Z, HEAD_OFF = 1.2, 2.4, 1.9, 0.6    # the head: a flat block, set off to one side
 SKIN_W, SKIN_H = 64, 8
 SUNK = 3.0      # the point is this far ahead of the origin, so a planted spike looks driven in while its
                 # entity stays outside the wall (one inside a wall is not sent to clients at all)

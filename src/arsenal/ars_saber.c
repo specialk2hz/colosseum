@@ -40,6 +40,7 @@ of the License, or (at your option) any later version.
 #define SABER_LUNGE_DAMAGE  10      // a nick: the lunge is for getting behind them, the backstab does the damage
 #define SABER_LUNGE_DELAY   4.0f    // seconds between lunges
 // Each blade colour leaves its own effect on a plain cut (never on a backstab or the lunge's nick).
+#define SABER_STEAL_MAX     150     // red: stolen health may fill the player past 100, to this
 #define SABER_STEAL         25      // red: health the cut gives the one with the blade, not at once:
 #define SABER_STEAL_STEP    5       //   this much at a time,
 #define SABER_STEAL_TICK    5       //   every so many server frames, each with the regeneration rune's heartbeat
@@ -429,8 +430,8 @@ void ARS_SaberFrame(edict_t *ent)
             n = min(s->steal, SABER_STEAL_STEP);
             s->steal -= n;
             s->steal_next = level.framenum + SABER_STEAL_TICK;
-            if (ent->health < ent->max_health)
-                ent->health = min(ent->health + n, ent->max_health);
+            if (ent->health < SABER_STEAL_MAX)     // past full health, up to this: it stays, it does not drain away
+                ent->health = min(ent->health + n, SABER_STEAL_MAX);
             cl->bonus_alpha = 0.15f;    // the pickup flash, faint
             gi.sound(ent, CHAN_AUTO, gi.soundindex("ctf/tech4.wav"), 1, ATTN_NORM, 0);    // the regeneration rune's heartbeat
         }
