@@ -1567,6 +1567,7 @@ void SP_worldspawn(edict_t *ent)
 
     gi.modelindex("models/objects/gibs/sm_meat/tris.md2");
     ARS_SaberPrecache();    // ARS: the saber's view models, named before anyone connects (arsenal)
+    ARS_FlarePrecache();    // ARS: the flare gun's spike, likewise (arsenal)
     gi.modelindex("models/objects/gibs/arm/tris.md2");
     gi.modelindex("models/objects/gibs/bone/tris.md2");
     gi.modelindex("models/objects/gibs/bone2/tris.md2");

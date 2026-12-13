@@ -7,7 +7,7 @@ of the License, or (at your option) any later version.
 // src/arsenal/ars_blaster.c -- key 1, gun 1: the blaster (first prototype, 2026-12-11).
 // Only under `arsenal 1`; with it off, or with "blaster" in `arsenal_off`, the blaster is the fork's, untouched.
 //
-// Primary: a pair of bolts, each on its own press with no wait between them (held: one think apart),
+// Primary: a burst of ARS_BOLTS bolts, each on its own press with no wait between them (held: one think apart),
 // then a pause; and the bolts bounce off walls
 // (ARS_BlasterThink / ARS_BlasterShot in p_weapon.c, ARS_BoltBounce in blaster_touch).
 // Alt-fire (the +use button, client side `bind mouse2 +use`): hold to charge for as long as wanted,
@@ -22,7 +22,8 @@ of the License, or (at your option) any later version.
 
 #define ARS_BOLT_BOUNCES    2       // wall bounces a primary bolt gets
 #define ARS_BOLT_SPEED      1500    // the stock bolt flies at 1000
-#define ARS_TAP_PAUSE       0.6f    // seconds from the last bolt until the pair is back
+#define ARS_BOLTS           3       // bolts in a burst before the pause
+#define ARS_TAP_PAUSE       0.6f    // seconds from the last bolt until the burst is back
 
 #define ARS_CHARGE_TIME     1.0f    // seconds of holding for a full charge
 #define ARS_CHARGE_MIN      0.25f   // a tap fires this much
@@ -41,7 +42,7 @@ typedef struct {
     bool    charging;
     int     start;      // level.framenum when the button went down
     int     next;       // no new charge before this framenum
-    int     shots;      // bolts of the pair used
+    int     shots;      // bolts of the burst used
     int     last;       // framenum of the last primary bolt
 } ars_blaster_t;
 
@@ -266,9 +267,9 @@ static bool ARS_HoldsBlaster(edict_t *ent)
            (cl->weaponstate == WEAPON_READY || cl->weaponstate == WEAPON_FIRING);
 }
 
-// Before Weapon_Generic, each weapon think.  The blaster holds a pair of bolts.  Each press fires one
-// with no wait in between, so the gap between the two is the player's; a held button fires them one
-// think apart.  After the second -- or ARS_TAP_PAUSE after a lone first -- the pair is back.
+// Before Weapon_Generic, each weapon think.  The blaster holds a burst of ARS_BOLTS bolts.  Each press fires one
+// with no wait in between, so the gaps between them are the player's; a held button fires them one
+// think apart.  After the last -- or ARS_TAP_PAUSE after an unfinished burst -- the burst is back.
 void ARS_BlasterThink(edict_t *ent)
 {
     ars_blaster_t *b = ARS_Bl(ent);
@@ -280,12 +281,12 @@ void ARS_BlasterThink(edict_t *ent)
     if (b->shots && level.framenum - b->last >= (int)(ARS_TAP_PAUSE * BASE_FRAMERATE))
         b->shots = 0;
     want = (cl->latched_buttons & BUTTON_ATTACK) || ((cl->buttons & BUTTON_ATTACK) && level.framenum > b->last);
-    if (b->shots >= 2) {    // the pause: the gun waits however the button is used
+    if (b->shots >= ARS_BOLTS) {    // the pause: the gun waits however the button is used
         cl->buttons &= ~BUTTON_ATTACK;
         cl->latched_buttons &= ~BUTTON_ATTACK;
     } else if (want && cl->weaponstate == WEAPON_FIRING && cl->ps.gunframe > 5) {
         cl->latched_buttons &= ~BUTTON_ATTACK;
-        cl->ps.gunframe = 5;    // back to the fire frame: Weapon_Generic fires the second bolt now
+        cl->ps.gunframe = 5;    // back to the fire frame: Weapon_Generic fires the next bolt now
     }
 }
 

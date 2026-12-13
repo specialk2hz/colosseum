@@ -479,6 +479,8 @@ extern void amb4_think(edict_t *);
 extern void AngleMove_Begin(edict_t *);
 extern void AngleMove_Done(edict_t *);
 extern void AngleMove_Final(edict_t *);
+extern void ars_flare_think(edict_t *);
+extern void ars_flare_touch(edict_t *, edict_t *, cplane_t *, csurface_t *);
 extern void ars_shock_touch(edict_t *, edict_t *, cplane_t *, csurface_t *);
 extern void badarea_touch(edict_t *, edict_t *, cplane_t *, csurface_t *);
 extern void barrel_delay(edict_t *, edict_t *, edict_t *, int, vec3_t);
@@ -1066,6 +1068,7 @@ const save_ptr_t save_ptrs[] = {
 { P_think, AngleMove_Begin },
 { P_think, AngleMove_Done },
 { P_think, AngleMove_Final },
+{ P_think, ars_flare_think },
 { P_think, barrel_explode },
 { P_think, barrel_start },
 { P_think, barrel_think },
@@ -1202,6 +1205,7 @@ const save_ptr_t save_ptrs[] = {
 { P_blocked, smart_water_blocked },
 { P_blocked, train_blocked },
 { P_blocked, turret_blocked },
+{ P_touch, ars_flare_touch },
 { P_touch, ars_shock_touch },
 { P_touch, badarea_touch },
 { P_touch, barrel_touch },

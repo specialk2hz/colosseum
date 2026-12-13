@@ -37,12 +37,12 @@ static const char *const ars_slotname[ARS_SLOTS] = {
 };
 // stand-ins, by pickup name; the first is the key's plain gun
 static const char *const ars_slotguns[ARS_SLOTS][ARS_PER] = {
-    [1] = { "Blaster", "Ionripper", "Chainfist" },     // blaster, saber, chainsaw
+    [1] = { "Blaster", "Ionripper", "Chainfist", "Phalanx" },  // blaster, saber, chainsaw, flare gun
     [2] = { "Shotgun", "Super Shotgun" },
     [4] = { "Machinegun", "Chaingun", "ETF Rifle" },
     [5] = { "Plasma Beam" },
     [6] = { "Grenade Launcher", "Prox Launcher", "Grenades", "Trap", "Tesla" },
-    [7] = { "Rocket Launcher", "Phalanx" },
+    [7] = { "Rocket Launcher" },
     [8] = { "HyperBlaster", "Disruptor" },
     [9] = { "Railgun" },
     [0] = { "BFG10K" },
@@ -133,6 +133,8 @@ static const char *ARS_GunName(const gitem_t *it)
         return "chainsaw";
     if (!Q_stricmp(it->pickup_name, "Ionripper"))
         return "saber";
+    if (!Q_stricmp(it->pickup_name, "Phalanx"))
+        return "flare";
     return NULL;
 }
 
@@ -188,6 +190,8 @@ static bool ARS_Usable(edict_t *ent, const gitem_t *it)
         return false;   // turned off on this server
     if (name && !strcmp(name, "saber"))
         return true;    // the stand-in's cells are not the saber's: it needs no ammo
+    if (name && !strcmp(name, "flare"))
+        return ARS_FlareAmmo(ent);  // shells, not the stand-in's slugs
     if (!it->ammo)
         return true;
     if ((ammo = FindItem(it->ammo)) == NULL)
@@ -364,6 +368,7 @@ void ARS_Hud(edict_t *ent)
     ARS_StallWatch(ent);
     ARS_SawFrame(ent);      // before the blaster, which uses up the +use press
     ARS_SaberFrame(ent);
+    ARS_FlareFrame(ent);
     ARS_BlasterFrame(ent);
     if (a->held >= 0)
         a->until = level.time + ARS_LINGER;
@@ -456,5 +461,6 @@ void ARS_ClientClear(edict_t *ent)
     ARS_BlasterClear(ent);
     ARS_SawClear(ent);
     ARS_SaberClear(ent);
+    ARS_FlareClear(ent);
     ARS_StatusClear(ent);
 }

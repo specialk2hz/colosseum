@@ -26,7 +26,7 @@ of the License, or (at your option) any later version.
 #define SAW_COOL_TIME   2.5f    // seconds from full heat to cold
 #define SAW_STALL       1.5f    // seconds the saw is dead after a stall
 #define SAW_REACH       96.0f   // the blade hurts from a little way off (the stock Chainfist: 64)
-#define SAW_DAMAGE      8       // a server frame on a player: 80 a second, 100 health in about 1.3 s
+#define SAW_DAMAGE      10      // a server frame on a player: 100 a second, 100 health in about 1 s
 #define SAW_CLIMB_SPEED 240.0f  // upward speed while sawing into a wall
 #define SAW_CLIMB_HEAT  2.0f    // climbing heats this many times faster: about 600 units of wall
 #define SAW_DEFLECT_R   72.0f   // how near the blade a shot must be
@@ -81,13 +81,19 @@ bool ARS_SawOwns(edict_t *ent)
     return ARS_GunOn("chainsaw") && ent->client && !(ent->flags & (FL_BOT | FL_BOTCLIENT));
 }
 
+#define SAW_SOUND_IDLE "arsenal/saw_idle.wav"   // loops while the saw is held and not sawing (silent without the pack)
+
 // Each weapon think, after the Chainfist has picked its sound: a stalled saw has no motor running.
 // No sound, and the fire button is taken away so the gun does not swing.
 void ARS_SawStalled(edict_t *ent)
 {
     ars_saw_t *s = ARS_Saw(ent);
 
-    if (!s || !ARS_SawOwns(ent) || level.framenum >= s->stall_until)
+    if (!s || !ARS_SawOwns(ent))
+        return;
+    if (ent->client->weapon_sound == gi.soundindex("weapons/sawidle.wav"))
+        ent->client->weapon_sound = gi.soundindex(SAW_SOUND_IDLE);     // our own idle, in the client pack
+    if (level.framenum >= s->stall_until)
         return;
     ent->client->weapon_sound = 0;
     ent->client->buttons &= ~BUTTON_ATTACK;

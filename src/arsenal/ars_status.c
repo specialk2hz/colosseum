@@ -23,9 +23,20 @@ of the License, or (at your option) any later version.
 #define FIRE_TIME       3.0f    // seconds
 #define FIRE_TICK       5       // server frames between burns
 #define FIRE_DAMAGE     3       // each burn: 18 in all, so two saber cuts and their burn do not kill 100 health
-#define FIRE_FLAMES     2       // flame sprites on a burning player
+// The flame itself.  FIRE_OWN_MODEL 1: an animated flame model, in a player's height and a small one
+// for a flare.  It is WOD-X's, from Billy's own copy, in a pack on his client only: not ours to ship,
+// so it is in no repository and not on the server (as the saber's sounds).  0: Quake 2's own big
+// explosion sprite, whose last frames are plain flames, stands in.
+#define FIRE_OWN_MODEL  1
+#define FIRE_MODEL      "models/fire/tris.md2"      // 64 units tall, its foot at the origin
+#define FIRE_MODEL_SMALL "models/arsfire/small.md2" // the same at 0.4 of the size
+#define FIRE_LOOP0      6       // its burning frames, over and over: 6..15
+#define FIRE_LOOPN      10
+#define FIRE_DIP        0.3f    // chance each server frame that a flame's light is out for that frame
+#define FIRE_FLAMES     (FIRE_OWN_MODEL ? 1 : 2)    // flames on a burning player
 #define FIRE_FRAME0     8       // the big explosion sprite ends in plain orange flames: frames 8..11
 #define FIRE_FRAMES     4
+#define FIRE_SPRITE_UP  62.0f   // the sprite's flames stand in its lower half: raised so their foot is where we want it
 #define POISON_TIME     6.0f
 #define POISON_TICK     5
 #define POISON_DAMAGE   2       // 24 in all, past armor
@@ -106,6 +117,57 @@ static void ARS_StatusArc(edict_t *from, edict_t *to)
     ARS_StatusLightning(to, from, to->s.origin, from->s.origin);
 }
 
+// A fire's light: Quake 2's yellow light and its red one together, which add up to a steady warm
+// orange.  The flicker is in the flame, not the colour: whatever carries the light is moved a few
+// units every server frame, so the light on the walls wavers.  (Switching between the yellow and the
+// red light was tried and looked unnatural.)  For every flame of the mod.
+int ARS_FireGlow(void)
+{
+    static int dim;
+
+    // It also dips: about one server frame in four the light is a smaller one (EF_PLASMA, radius 130
+    // against 200), never two frames running, so it gutters without going out. The client draws one
+    // light per entity (an else-if chain), so EF_FLAG1 beside EF_HYPERBLASTER adds nothing.
+    if (!dim && random() < FIRE_DIP) {
+        dim = 1;
+        return EF_PLASMA;
+    }
+    dim = 0;
+    return EF_HYPERBLASTER;
+}
+
+// One flame entity this server frame, its foot at `foot`: model or sprite, its frame moved on, its
+// light.  For a burning player and for a flare.
+void ARS_Flame(edict_t *f, vec3_t foot, bool small)
+{
+    // sprite stand-in for a small flame: frame 12 is a small one, 10 a taller one
+    static const int flicker[6] = { 12, 12, 10, 12, 10, 10 };
+
+    VectorCopy(foot, f->s.origin);
+    if (FIRE_OWN_MODEL) {
+        f->s.modelindex = gi.modelindex(small ? FIRE_MODEL_SMALL : FIRE_MODEL);
+        f->s.renderfx = RF_FULLBRIGHT | RF_TRANSLUCENT;
+        f->s.frame = FIRE_LOOP0 + (level.framenum + (f - g_edicts)) % FIRE_LOOPN;
+    } else {
+        f->s.modelindex = gi.modelindex("sprites/s_explo2.sp2");
+        f->s.renderfx = RF_TRANSLUCENT;
+        f->s.frame = small ? flicker[level.framenum % 6] : FIRE_FRAME0 + (level.framenum + (f - g_edicts)) % FIRE_FRAMES;
+        f->s.origin[2] += FIRE_SPRITE_UP;
+    }
+    f->s.effects = ARS_FireGlow();
+    gi.linkentity(f);
+}
+
+// g_spawn.c, through ARS_FlarePrecache, at each map's start: the flame models are named before
+// anyone connects.
+void ARS_FlamePrecache(void)
+{
+    if (FIRE_OWN_MODEL) {
+        gi.modelindex(FIRE_MODEL);
+        gi.modelindex(FIRE_MODEL_SMALL);
+    }
+}
+
 // Fire on a player is real flame: the last frames of Quake 2's big explosion sprite, which are
 // plain orange flames with no white in them, kept on the body, with a glow.
 static bool ARS_StatusIsFlame(edict_t *ent, edict_t *f)
@@ -116,6 +178,7 @@ static bool ARS_StatusIsFlame(edict_t *ent, edict_t *f)
 static void ARS_StatusFlames(edict_t *ent, ars_status_t *st, bool on)
 {
     edict_t *f;
+    vec3_t foot;
     int i;
 
     for (i = 0; i < FIRE_FLAMES; i++) {
@@ -129,22 +192,19 @@ static void ARS_StatusFlames(edict_t *ent, ars_status_t *st, bool on)
             f->owner = ent;
             f->movetype = MOVETYPE_NONE;
             f->solid = SOLID_NOT;
-            f->s.modelindex = gi.modelindex("sprites/s_explo2.sp2");
-            f->s.renderfx = RF_TRANSLUCENT;
-            f->s.effects = i ? 0 : EF_HYPERBLASTER;     // one of them gives the light
-            f->s.frame = FIRE_FRAME0 + i * 2;
         }
         if (!on) {
             G_FreeEdict(f);
             st->flame[i] = NULL;
             continue;
         }
-        VectorCopy(ent->s.origin, f->s.origin);
-        f->s.origin[0] += crandom() * 6;
-        f->s.origin[1] += crandom() * 6;
-        f->s.origin[2] += i ? 4 : -16;
-        f->s.frame = FIRE_FRAME0 + (f->s.frame - FIRE_FRAME0 + 1) % FIRE_FRAMES;    // the flames, over and over
-        gi.linkentity(f);
+        VectorCopy(ent->s.origin, foot);
+        foot[0] += crandom() * (FIRE_OWN_MODEL ? 4 : 6);
+        foot[1] += crandom() * (FIRE_OWN_MODEL ? 4 : 6);
+        foot[2] += i ? -8 : -24;    // one from the feet, a second (sprites only) from the waist
+        ARS_Flame(f, foot, false);
+        if (i)
+            f->s.effects = 0;       // one of them gives the light
     }
 }
 
@@ -155,16 +215,19 @@ void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind)
     ars_status_t *st = ARS_Status(victim);
     edict_t *e;
     vec3_t d;
+    bool was;
     int i;
 
     if (!ARS_Enabled() || !st || kind < 0 || kind >= ARS_STATUS_COUNT || victim->health < 1)
         return;
+    was = st->until[kind] != 0;     // a flare renews fire every frame: no sound each time
     st->until[kind] = level.framenum + (int)(secs[kind] * BASE_FRAMERATE);
     st->by[kind] = attacker;
     st->health = victim->health;
     switch (kind) {
     case ARS_FIRE:
-        gi.sound(victim, CHAN_BODY, gi.soundindex("player/burn1.wav"), 1, ATTN_NORM, 0);
+        if (!was)
+            gi.sound(victim, CHAN_BODY, gi.soundindex("player/burn1.wav"), 1, ATTN_NORM, 0);
         break;
     case ARS_COLD:
         ARS_StatusPuff(victim, 30, 0x0f);
@@ -261,7 +324,7 @@ void ARS_StatusFrame(edict_t *ent)
     if (fire) {
         ARS_StatusPuff(ent, 8, 0xe0 + (Q_rand() & 3));
         ARS_StatusTint(cl, 1.0f, 0.45f, 0.0f, 0.22f);
-        if (!((st->until[ARS_FIRE] - level.framenum) % FIRE_TICK))
+        if (!(level.framenum % FIRE_TICK))
             T_Damage(ent, ARS_StatusBy(ent, st, ARS_FIRE), ARS_StatusBy(ent, st, ARS_FIRE), vec3_origin,
                      ent->s.origin, vec3_origin, FIRE_DAMAGE, 0, 0, MOD_CHAINFIST);
     }
@@ -269,7 +332,7 @@ void ARS_StatusFrame(edict_t *ent)
         ent->s.effects |= EF_FLIES;
         ARS_StatusPuff(ent, 10, 0xd0 + (Q_rand() & 3));
         ARS_StatusTint(cl, 0.0f, 0.9f, 0.1f, 0.22f);
-        if (!((st->until[ARS_POISON] - level.framenum) % POISON_TICK))
+        if (!(level.framenum % POISON_TICK))
             T_Damage(ent, ARS_StatusBy(ent, st, ARS_POISON), ARS_StatusBy(ent, st, ARS_POISON), vec3_origin,
                      ent->s.origin, vec3_origin, POISON_DAMAGE, 0, DAMAGE_NO_ARMOR, MOD_CHAINFIST);
         ARS_StatusSpread(ent, st);
@@ -283,7 +346,7 @@ void ARS_StatusFrame(edict_t *ent)
     }
     if (shock) {
         ARS_StatusZap(ent);     // the tesla's lightning
-        if (!((st->until[ARS_SHOCK] - level.framenum) % SHOCK_TICK))
+        if (!(level.framenum % SHOCK_TICK))
             T_Damage(ent, ARS_StatusBy(ent, st, ARS_SHOCK), ARS_StatusBy(ent, st, ARS_SHOCK), vec3_origin,
                      ent->s.origin, vec3_origin, SHOCK_DAMAGE, 0, DAMAGE_ENERGY, MOD_CHAINFIST);
         for (i = 0; i < 3; i++)

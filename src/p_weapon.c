@@ -2218,6 +2218,7 @@ void Weapon_Phalanx(edict_t *ent)
     static int  pause_frames[]  = {29, 42, 55, 0};
     static int  fire_frames[]   = {7, 8, 0};
 
+    ARS_FlareThink(ent);    // ARS: as the flare gun's stand-in the Phalanx never fires (arsenal)
     Weapon_Generic(ent, 5, 20, 58, 63, pause_frames, fire_frames, weapon_phalanx_fire);
 
     if (is_quadfire)

@@ -33,9 +33,19 @@ void ARS_SaberPrecache(void);                       // g_spawn.c: a map starts
 bool ARS_SaberCommand(edict_t *ent, const char *cmd);  // `sabercolor <name>`: picks the blade's colour, for tests
 void ARS_SaberSpawn(edict_t *ent);                  // a new life: the blade's colour is picked again
 
+// ars_flare.c
+void ARS_FlareThink(edict_t *ent);                  // p_weapon.c Weapon_Phalanx: the stand-in never fires
+void ARS_FlareFrame(edict_t *ent);                  // once a server frame
+void ARS_FlareClear(edict_t *ent);
+void ARS_FlarePrecache(void);                       // g_spawn.c: a map starts
+bool ARS_FlareAmmo(edict_t *ent);                   // shells for a flare
+
 // ars_status.c -- effects a hit leaves on a player, shared by every gun
 enum { ARS_FIRE, ARS_POISON, ARS_COLD, ARS_SHOCK, ARS_FLASH, ARS_STATUS_COUNT };
 void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind);
+void ARS_Flame(edict_t *f, vec3_t foot, bool small);    // one flame entity this frame, its foot at `foot`
+void ARS_FlamePrecache(void);
+int ARS_FireGlow(void);                             // a flame's light: a steady warm orange
 void ARS_StatusFrame(edict_t *ent);                 // p_view.c: the end of each client's frame
 void ARS_StatusMove(edict_t *ent, usercmd_t *ucmd); // p_client.c ClientThink: a cold player moves slower
 void ARS_StatusClear(edict_t *ent);
