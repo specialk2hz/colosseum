@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "g_local.h"
 #include "tourney/osp_types.h"
 #include "ig/ig.h" // IG: IG-64 the HUD lines
+#include "arsenal/arsenal.h" // ARS:
 
 // ---------------------------------------------------------------- the map
 
@@ -638,8 +639,8 @@ static void sb_tourney_tail(statusbar_t *sb, bool alt, bool team)
 
     // the id / chase name
     sb_if(sb, SID_CHASE);
-    sb_layout(sb, "xv", 44);
-    sb_layout(sb, "yb", -67);
+    sb_layout(sb, "xv", ARS_HudIdX(44));    // ARS: clear of the weapon strip and gauge (arsenal)
+    sb_layout(sb, "yb", ARS_HudIdY(-67));   // ARS:
     sb_stat_string(sb, SID_CHASE);
     sb_endif(sb);
 

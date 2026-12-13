@@ -39,6 +39,7 @@ of the License, or (at your option) any later version.
 #define FLARE_BURST_DELAY   10      // server frames between bursts
 #define FLARE_LEN           16.0f   // from the entity's origin back to the spike's head: mkspike.py's LEN - SUNK
 #define FLARE_SOUND_FIRE    "arsenal/flare_fire.wav"    // our own, in the client pack (silent without it)
+#define FLARE_SOUND_BURN    "arsfire/burn.wav"          // a burning loop from the private client pack (silent without it)
 #define FLARE_MODEL         "models/objects/arspike/tris.md2"
 
 typedef struct {
@@ -121,6 +122,7 @@ static void ARS_FlareLight(edict_t *self, vec3_t at)
     foot[1] += crandom() * 3;
     foot[2] += crandom() * 2;
     ARS_Flame(fl, foot, true);
+    fl->s.sound = gi.soundindex(FLARE_SOUND_BURN);  // the fire is heard: a loop on the flame, louder up close
 }
 
 static void ARS_FlarePuff(edict_t *self)

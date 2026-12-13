@@ -58,6 +58,8 @@ typedef struct {
     int     shown;              // the key the strip shows
     float   until;              // strip stays up to this level.time
     int     last[ARS_SLOTS];    // position last used on each key
+    bool    used;               // has pressed +use at least once: knows the alt-fire bind
+    int     told;               // spawns on which the alt-fire bind was explained
     bool    ready;              // set up: a zeroed entry would read as "key 0 held" and pin the strip on it
 } ars_client_t;
 
@@ -279,6 +281,23 @@ static int ARS_StockKey(const char *name)
     return -1;
 }
 
+// OSP shows a connecting player its message of the day for ten seconds, as a scoreboard page that
+// re-arms itself until its timer runs out (OSP_setStats).  It owns the layout, so the strip could not be
+// drawn and a slot key or the wheel seemed dead for the first seconds after joining.  A weapon key
+// during that page puts it away: the page is closed and its timer wound past the ten seconds.
+static void ARS_DropMotd(edict_t *ent)
+{
+    gclient_t *cl = ent->client;
+
+    if (G_IsOspRuleset()) {
+        if (!cl->showscores || cl->resp.osp_r24c != 2)
+            return;
+        cl->resp.osp_r24c = 0;
+        cl->showscores = false;
+        cl->resp.osp_r0ac = level.framenum > 100 ? level.framenum - 100 : 0;
+    }
+}
+
 bool ARS_Command(edict_t *ent, const char *cmd)
 {
     ars_client_t *a;
@@ -287,6 +306,8 @@ bool ARS_Command(edict_t *ent, const char *cmd)
 
     if (!ARS_On() || (a = ARS_Client(ent)) == NULL)
         return false;
+    if (G_IsObserver(ent))
+        return false;   // an observer has no guns: keys and wheel stay the chase camera's and the menus'
     ARS_Build();
     if (ARS_SaberCommand(ent, cmd))
         return true;
@@ -301,6 +322,7 @@ bool ARS_Command(edict_t *ent, const char *cmd)
         usekey = ARS_StockKey(gi.args());
     tap = !Q_stricmp(cmd, "slot") || usekey >= 0;
     if (down || up || tap) {
+        ARS_DropMotd(ent);
         slot = usekey >= 0 ? usekey : atoi(gi.argv(1));
         if (slot < 0 || slot >= ARS_SLOTS || ent->health < 1 || ent->deadflag)
             return true;
@@ -330,6 +352,7 @@ bool ARS_Command(edict_t *ent, const char *cmd)
     dir = !Q_stricmp(cmd, "weapnext") ? 1 : !Q_stricmp(cmd, "weapprev") ? -1 : 0;
     if (!dir || ent->health < 1 || ent->deadflag)
         return false;
+    ARS_DropMotd(ent);
     if (a->held >= 0) {     // a key is held: move the cursor along its guns
         slot = a->held;
         pos = ARS_Step(ent, slot, a->cursor < 0 ? 0 : a->cursor, dir, a->cursor < 0);
@@ -352,6 +375,25 @@ bool ARS_Command(edict_t *ent, const char *cmd)
     return true;
 }
 
+// Where things sit, in layout pixels from the bottom of the screen (yb, to the item's top).  The stock
+// bar's weapon icon is at yb -50, 24 high; everything of ours stacks above it with a few pixels between,
+// and OSP's player ID line, which sat at xv 44 yb -67 in the middle of that stack, goes beside the bar
+// (ARS_HudIdX / ARS_HudIdY, a hook in sb_tourney_tail).  Planned with the layout tool, work/arsenal-hud.
+#define ARS_Y_GBAR      -66     // the gauge picture, 12 high: 4 clear of the weapon icon
+#define ARS_Y_GLABEL    -77     // its label
+#define ARS_Y_NAME      -90     // the chosen gun's name
+#define ARS_Y_ICONS     -118    // the strip's icons, 24 high
+#define ARS_Y_HEAD      -132    // the strip's header
+#define ARS_ID_X        337     // right of the stock bar's 320 columns, on the bottom row: his placing, for a wide screen
+#define ARS_ID_Y        -12
+
+int ARS_HudIdX(int x) { return gi.cvar("arsenal", "0", 0)->integer ? ARS_ID_X : x; }
+int ARS_HudIdY(int y) { return gi.cvar("arsenal", "0", 0)->integer ? ARS_ID_Y : y; }
+
+#define ARS_TELL        3   // lives on which a player who has never pressed +use is told the bind
+#define ARS_GAUGE_PICS  1   // 1: the gauge is a picture from the client pack; 0: a text bar, no pack needed
+#define ARS_GAUGE_W     93  // the picture's width (mkgauge.py GAUGE_W)
+
 // The strip: the key's guns in a row of icons, the cursor in brackets, its name under it.
 void ARS_Hud(edict_t *ent)
 {
@@ -363,8 +405,10 @@ void ARS_Hud(edict_t *ent)
     const char *label = "";
     bool strip;
 
-    if (!ARS_On() || (a = ARS_Client(ent)) == NULL || (ent->flags & (FL_BOT | FL_BOTCLIENT)))
+    if (!ARS_On() || (a = ARS_Client(ent)) == NULL || (ent->flags & (FL_BOT | FL_BOTCLIENT)) || G_IsObserver(ent))
         return;
+    if ((ent->client->buttons | ent->client->latched_buttons) & BUTTON_USE)
+        a->used = true;
     ARS_StallWatch(ent);
     ARS_SawFrame(ent);      // before the blaster, which uses up the +use press
     ARS_SaberFrame(ent);
@@ -389,32 +433,37 @@ void ARS_Hud(edict_t *ent)
         cur = -1;
 
     s[0] = 0;
-    // The gauge, text for now: one bar for every gun that needs one (charge, heat, battery ...).
-    if (gauge >= 0)
+    // The gauge: one bar for every gun that needs one (charge, heat, battery ...).  As a picture it is
+    // drawn by name from the client pack (tools/arsenal/mkgauge.py: 11 fill states per gun-type colour,
+    // 'k' = kit, the only set so far), which uses none of the image slots; as text without the pack.
+    if (gauge >= 0 && ARS_GAUGE_PICS)
+        Q_snprintf(s, sizeof(s), "xv 0 yb %d cstring2 \"%s\" xv %d yb %d picn arsg_k%d ",
+                   ARS_Y_GLABEL, label, 160 - ARS_GAUGE_W / 2, ARS_Y_GBAR, gauge > 10 ? 10 : gauge);
+    else if (gauge >= 0)
         Q_snprintf(s, sizeof(s), "xv 0 yb -72 cstring2 \"%s\" xv 120 yb -62 string2 \"%.*s\" xv %d string \"%.*s\" ",
                    label, gauge, "==========", 120 + gauge * 8, 10 - gauge, "----------");
     if (!strip)
         n = 0;
     else {
         len = strlen(s);
-        Q_snprintf(s + len, sizeof(s) - len, "xv 0 yb -132 cstring2 \"%d %s\"", slot, ars_slotname[slot]);
+        Q_snprintf(s + len, sizeof(s) - len, "xv 0 yb %d cstring2 \"%d %s\"", ARS_Y_HEAD, slot, ars_slotname[slot]);
     }
     for (i = 0; i < n; i++) {
         it = ars_gun[slot][i];
         x = 160 - n * 20 + i * 40 + 8;      // 40 wide cells, 24 wide icons
         len = strlen(s);
         if (ARS_Usable(ent, it) && it->icon)
-            Q_snprintf(s + len, sizeof(s) - len, " xv %d yb -118 picn %s", x, it->icon);
+            Q_snprintf(s + len, sizeof(s) - len, " xv %d yb %d picn %s", x, ARS_Y_ICONS, it->icon);
         else
-            Q_snprintf(s + len, sizeof(s) - len, " xv %d yb -110 string \"--\"", x + 4);
+            Q_snprintf(s + len, sizeof(s) - len, " xv %d yb %d string \"--\"", x + 4, ARS_Y_ICONS + 8);
         if (i == cur) {
             len = strlen(s);
-            Q_snprintf(s + len, sizeof(s) - len, " xv %d yb -110 string2 \"[\" xv %d string2 \"]\"", x - 9, x + 25);
+            Q_snprintf(s + len, sizeof(s) - len, " xv %d yb %d string2 \"[\" xv %d string2 \"]\"", x - 9, ARS_Y_ICONS + 8, x + 25);
         }
     }
     if (strip && cur >= 0) {
         len = strlen(s);
-        Q_snprintf(s + len, sizeof(s) - len, " xv 0 yb -90 cstring \"%s\"", ars_gun[slot][cur]->pickup_name);
+        Q_snprintf(s + len, sizeof(s) - len, " xv 0 yb %d cstring \"%s\"", ARS_Y_NAME, ars_gun[slot][cur]->pickup_name);
     }
     ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
     gi.WriteByte(svc_layout);
@@ -432,6 +481,13 @@ void ARS_Spawn(edict_t *ent)
         return;
     ARS_Build();
     ARS_SaberSpawn(ent);
+    // Alt-fire is the +use button, which has no default key: say so on a new player's first lives, until
+    // they have pressed it once.
+    if ((a = ARS_Client(ent)) != NULL && !a->used && a->told < ARS_TELL) {
+        a->told++;
+        gi.cprintf(ent, PRINT_HIGH, "Arsenal: every gun has an alt-fire on the +use button. In the console: bind mouse2 +use\n");
+        gi.centerprintf(ent, "Alt-fire needs a key.\nIn the console type:\nbind mouse2 +use");
+    }
     if (gi.cvar("arsenal_giveall", "0", 0)->integer)
         for (s = 0; s < ARS_SLOTS; s++)
             for (i = 0; i < ars_count[s]; i++) {

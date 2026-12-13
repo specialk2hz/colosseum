@@ -57,3 +57,7 @@ void ARS_BlasterClear(edict_t *ent);
 bool ARS_FireBolt(edict_t *ent, vec3_t start, vec3_t dir, int damage);  // p_weapon.c Blaster_Fire: the primary bolt
 void ARS_BlasterThink(edict_t *ent);                // p_weapon.c Weapon_Blaster: the pair of bolts and its pause
 void ARS_BlasterShot(edict_t *ent);                 // p_weapon.c Weapon_Blaster_Fire: counts the pair
+
+// ars_select.c
+int ARS_HudIdX(int x);     // g_stats.c sb_tourney_tail: the player ID line's place while arsenal is on
+int ARS_HudIdY(int y);
