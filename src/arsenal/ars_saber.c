@@ -27,7 +27,7 @@ of the License, or (at your option) any later version.
 #define SABER_DAMAGE        35
 #define SABER_BACKSTAB      90      // with the lunge's nick: 100, an unarmored player without the mega health
 #define SABER_BACK_DOT      0.5f    // victim looking this much away from the attacker = cut from behind
-#define SABER_REACH         96.0f   // how far the cut reaches from the eye
+#define SABER_REACH         150.0f  // how far the cut reaches from the eye
 #define SABER_SWING_FRAMES  7       // server frames a swing takes: one slow sweep, not quick jabs
 #define SABER_SWING_ARC     0.9f    // how far to each side of the crosshair the cut sweeps (tangent: ~42 degrees)
 #define SABER_SWING_GAP     2       // frames between swings while fire is held
@@ -149,6 +149,12 @@ void ARS_SaberThink(edict_t *ent)
         s->attack = true;
     cl->buttons &= ~BUTTON_ATTACK;
     cl->latched_buttons &= ~BUTTON_ATTACK;
+}
+
+// ars_walljump.c: the wall jump is the saber's for now.
+bool ARS_SaberHolding(edict_t *ent)
+{
+    return ARS_SaberInHand(ent);
 }
 
 static bool ARS_SaberIsBeam(edict_t *ent, edict_t *b)
@@ -527,7 +533,8 @@ void ARS_SaberFrame(edict_t *ent)
     // A beam is drawn where the server last had it, and the player's own view runs ahead of that
     // (their client predicts their movement), so a running player would leave the blade behind.
     // It is put where the eye will be by the time it is drawn.
-    VectorMA(eye, SABER_LEAD + cl->ping * 0.001f, ent->velocity, ahead);
+    // (not while their client does not predict -- a slide: then the view is the server's position too)
+    VectorMA(eye, (cl->ps.pmove.pm_flags & PMF_NO_PREDICTION) ? 0 : SABER_LEAD + cl->ping * 0.001f, ent->velocity, ahead);
     VectorMA(ahead, fwd * SABER_BEAM_SCALE, forward, hilt);
     VectorMA(hilt, hr * SABER_BEAM_SCALE, right, hilt);
     VectorMA(hilt, hz * SABER_BEAM_SCALE, up, hilt);

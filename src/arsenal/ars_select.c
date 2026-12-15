@@ -29,7 +29,7 @@ of the License, or (at your option) any later version.
 #include "arsenal/arsenal.h"
 
 #define ARS_SLOTS   10
-#define ARS_PER     5       // at most five guns a key (the plan's limit)
+#define ARS_PER     6       // five guns a key is the plan's limit; key 2 has six until the fifth place is settled
 #define ARS_LINGER  1.0f    // seconds the strip stays after the key is released
 
 static const char *const ars_slotname[ARS_SLOTS] = {
@@ -38,12 +38,11 @@ static const char *const ars_slotname[ARS_SLOTS] = {
 // stand-ins, by pickup name; the first is the key's plain gun
 static const char *const ars_slotguns[ARS_SLOTS][ARS_PER] = {
     [1] = { "Blaster", "Ionripper", "Chainfist", "Phalanx" },  // blaster, saber, chainsaw, Riveter (the spike gun)
-    [2] = { "Shotgun", "Super Shotgun", "ETF Rifle" },         // Hydra, flamethrower, Skeet Sweeper; the rest of key 2 not built
-    [4] = { "Machinegun", "Chaingun" },
+    [2] = { "Shotgun", "Super Shotgun", "ETF Rifle", "Disruptor", "Prox Launcher", "Chaingun" },   // Hydra, flamethrower, Skeet Sweeper, shock scatter; then Scrapper and Overburn (the Blunderbuss was tried here and dropped)
+    [4] = { "Machinegun", "HyperBlaster" },     // Thrasher, Nailgun (the HyperBlaster moved here from key 8 as its stand-in)
     [5] = { "Plasma Beam" },
-    [6] = { "Grenade Launcher", "Prox Launcher", "Grenades", "Trap", "Tesla" },
+    [6] = { "Grenade Launcher", "Grenades", "Trap", "Tesla" },
     [7] = { "Rocket Launcher" },
-    [8] = { "HyperBlaster", "Disruptor" },
     [9] = { "Railgun" },
     [0] = { "BFG10K" },
 };
@@ -132,7 +131,8 @@ static const char *ARS_ShownName(const gitem_t *it)
 {
     static const char *const names[][2] = {
         { "Blaster", "Blaster" }, { "Ionripper", "Saber" }, { "Chainfist", "Chainsaw" }, { "Phalanx", "Riveter" },
-        { "Shotgun", "Hydra" }, { "Super Shotgun", "Flamethrower" }, { "ETF Rifle", "Skeet Sweeper" },
+        { "Shotgun", "Hydra" }, { "Super Shotgun", "Flamethrower" }, { "ETF Rifle", "Skeet Sweeper" }, { "Disruptor", "Shock Scatter" },
+        { "Prox Launcher", "Scrapper" }, { "Chaingun", "Overburn" }, { "Machinegun", "Thrasher" }, { "HyperBlaster", "Nailgun" },
     };
     size_t i;
 
@@ -159,6 +159,16 @@ static const char *ARS_GunName(const gitem_t *it)
         return "flamethrower";
     if (!Q_stricmp(it->pickup_name, "ETF Rifle"))
         return "sweeper";
+    if (!Q_stricmp(it->pickup_name, "Disruptor"))
+        return "shock";
+    if (!Q_stricmp(it->pickup_name, "Prox Launcher"))
+        return "scrapper";
+    if (!Q_stricmp(it->pickup_name, "Chaingun"))
+        return "overburn";
+    if (!Q_stricmp(it->pickup_name, "Machinegun"))
+        return "thrasher";
+    if (!Q_stricmp(it->pickup_name, "HyperBlaster"))
+        return "nailgun";
     return NULL;
 }
 
@@ -173,7 +183,17 @@ static int ARS_Gauge(edict_t *ent, const char **label)
         g = ARS_SaberGauge(ent, label);
     if (g < 0)
         g = ARS_HydraGauge(ent, label);
-    return g >= 0 ? g : ARS_SweeperGauge(ent, label);
+    if (g < 0)
+        g = ARS_SweeperGauge(ent, label);
+    if (g < 0)
+        g = ARS_ShockGauge(ent, label);
+    if (g < 0)
+        g = ARS_ScrapGauge(ent, label);
+    if (g < 0)
+        g = ARS_OverGauge(ent, label);
+    if (g < 0)
+        g = ARS_SpinGauge(ent, label);
+    return g >= 0 ? g : ARS_NailGauge(ent, label);
 }
 
 static void ARS_Build(void)
@@ -224,6 +244,14 @@ static bool ARS_Usable(edict_t *ent, const gitem_t *it)
         return ARS_FlamerAmmo(ent); // cells, not the stand-in's shells
     if (name && !strcmp(name, "sweeper"))
         return ARS_SweeperAmmo(ent);    // shells, not the stand-in's flechettes
+    if (name && !strcmp(name, "shock"))
+        return ARS_ShockAmmo(ent);      // cells, not the stand-in's rounds
+    if (name && !strcmp(name, "scrapper"))
+        return ARS_ScrapAmmo(ent);      // shells, not the stand-in's prox mines
+    if (name && !strcmp(name, "overburn"))
+        return ARS_OverAmmo(ent);      // shells, not the stand-in's bullets
+    if (name && !strcmp(name, "nailgun"))
+        return ARS_NailAmmo(ent);      // bullets, not the stand-in's cells
     if (!it->ammo)
         return true;
     if ((ammo = FindItem(it->ammo)) == NULL)
@@ -420,7 +448,34 @@ bool ARS_Command(edict_t *ent, const char *cmd)
 int ARS_HudIdX(int x) { return gi.cvar("arsenal", "0", 0)->integer ? ARS_ID_X : x; }
 int ARS_HudIdY(int y) { return gi.cvar("arsenal", "0", 0)->integer ? ARS_ID_Y : y; }
 
-#define ARS_INTRO       "arsenal/intro.wav"    // our own, in the client pack: played once to a player who joins
+// The mod's intros, our own, in the client pack: one is played to a player who joins.  The first is
+// arsenal/intro.wav, the next arsenal/intro2.wav, intro3.wav and so on with no gap in the numbers.
+// The server counts the files in its own game folder at each join, so adding one needs no new
+// build and no restart; which one plays is picked at random.
+#define ARS_INTRO_MAX   9
+
+static const char *ARS_IntroPick(void)
+{
+    static char name[40];
+    char rel[64], path[MAX_OSPATH];
+    FILE *f;
+    int n, k;
+
+    for (n = 1; n < ARS_INTRO_MAX; n++) {
+        Q_snprintf(rel, sizeof(rel), "sound/arsenal/intro%d.wav", n + 1);
+        if (!G_FsReadPath(path, sizeof(path), rel) || !(f = fopen(path, "rb")))
+            break;
+        fclose(f);
+    }
+    k = 1 + (int)(random() * n);
+    if (k > n)
+        k = n;
+    if (k == 1)
+        Q_snprintf(name, sizeof(name), "arsenal/intro.wav");
+    else
+        Q_snprintf(name, sizeof(name), "arsenal/intro%d.wav", k);
+    return name;
+}
 #define ARS_TELL        3   // lives on which a player who has never pressed +use is told the bind
 #define ARS_GAUGE_PICS  1   // 1: the gauge is a picture from the client pack; 0: a text bar, no pack needed
 #define ARS_GAUGE_W     93  // the picture's width (mkgauge.py GAUGE_W)
@@ -447,6 +502,12 @@ void ARS_Hud(edict_t *ent)
     ARS_HydraFrame(ent);
     ARS_FlamerFrame(ent);
     ARS_SweeperFrame(ent);
+    ARS_ShockFrame(ent);
+    ARS_ScrapFrame(ent);
+    ARS_OverFrame(ent);
+    ARS_SpinFrame(ent);
+    ARS_NailFrame(ent);
+    ARS_SlideFrame(ent);
     ARS_BlasterFrame(ent);
     if (a->held >= 0)
         a->until = level.time + ARS_LINGER;
@@ -555,7 +616,7 @@ void ARS_Spawn(edict_t *ent)
     if ((a = ARS_Client(ent)) != NULL && !a->intro) {
         a->intro = true;
         gi.WriteByte(svc_stufftext);
-        gi.WriteString("play " ARS_INTRO "\n");
+        gi.WriteString(va("play %s\n", ARS_IntroPick()));
         gi.unicast(ent, true);
         if (G_IsObserver(ent))
             ARS_QuietSpot(ent);
@@ -600,5 +661,11 @@ void ARS_ClientClear(edict_t *ent)
     ARS_HydraClear(ent);
     ARS_FlamerClear(ent);
     ARS_SweeperClear(ent);
+    ARS_ShockClear(ent);
+    ARS_ScrapClear(ent);
+    ARS_OverClear(ent);
+    ARS_SpinClear(ent);
+    ARS_NailClear(ent);
+    ARS_SlideClear(ent);
     ARS_StatusClear(ent);
 }

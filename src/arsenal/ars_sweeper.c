@@ -9,9 +9,9 @@ of the License, or (at your option) any later version.
 // The ETF Rifle stands in as the inventory item only; under `arsenal 1` it never fires for a person
 // (bots keep the stock gun).  With "sweeper" in `arsenal_off` the ETF Rifle is the fork's, untouched.
 //
-// Primary: a few rivets that hit at once; every one explodes where it lands, on a player or a wall,
+// Primary: a few pellets that hit at once; every one explodes where it lands, on a player or a wall,
 // as a rocket does.  The explosions hurt whoever is near, the shooter too (at half), so it is no gun for point-blank.  A
-// target that is in the air takes more, from the rivet and from its burst.
+// target that is in the air takes more, from the pellet and from its burst.
 // Alt-fire (the +use button), Skeet: goes off at once where the shooter aims, within a short reach,
 // and throws every player near it straight up, for little damage; the primary then bursts on them in
 // the air.  Aimed at the shooter's own feet it is a jump.
@@ -24,17 +24,18 @@ of the License, or (at your option) any later version.
 #include "../g_local.h"
 #include "arsenal.h"
 
-#define RIVET_COUNT         3       // rivets a shot: few, each a real explosion
-#define RIVET_DAMAGE        6       // a rivet that hits a player
-#define RIVET_BURST         14      // its explosion, at the centre
-#define RIVET_BURST_R       100.0f
-#define RIVET_AIR           1.5f    // times as much on a target in the air
-#define RIVET_SPREAD        450
-#define RIVET_REFIRE        3       // server frames between the two shots of a pair
-#define RIVET_PAUSE         10      // and after the second, before the next pair
-#define RIVET_PAIR          2
-#define RIVET_SHELLS        1
-#define RIVET_RANGE         8192.0f
+#define PELLET_COUNT         3       // pellets a shot: few, each a real explosion
+#define PELLET_DAMAGE       4       // a pellet that hits a player
+#define PELLET_BURST        8       // its explosion, at the centre: 12 a pellet, 36 a full shot on the ground (was 20 / 60)
+#define PELLET_BURST_R       100.0f
+#define PELLET_AIR          2.5f    // times as much on a target in the air: 30 a pellet, 90 a shot, as before -- the
+                                    // ground was cut so that Skeet and the shot in the air are the way to kill with it
+#define PELLET_SPREAD        450
+#define PELLET_REFIRE        3       // server frames between the two shots of a pair
+#define PELLET_PAUSE         10      // and after the second, before the next pair
+#define PELLET_PAIR          2
+#define PELLET_SHELLS        1
+#define PELLET_RANGE         8192.0f
 #define SKEET_RANGE         400.0f  // how far away it can go off
 #define SKEET_R             90.0f   // players this near it go up
 #define SKEET_UP            560     // their speed upward
@@ -42,7 +43,7 @@ of the License, or (at your option) any later version.
 #define SKEET_DAMAGE        10
 #define SKEET_REFIRE        15      // server frames between charges
 #define SKEET_SHELLS        2
-#define RIVET_SOUND_FIRE    "weapons/sshotf1b.wav"
+#define PELLET_SOUND_FIRE    "weapons/sshotf1b.wav"
 #define SKEET_SOUND_FIRE    "weapons/grenlf1a.wav"
 #define SWEEP_SHELL_TIME    20      // server frames at most the clay shell stays on a player Skeet threw; landing ends it
 #define SWEEP_SHELL_MIN     3       // and at least, so leaving the floor is not mistaken for landing
@@ -83,7 +84,7 @@ static bool ARS_SweeperInHand(edict_t *ent)
            (cl->weaponstate == WEAPON_READY || cl->weaponstate == WEAPON_FIRING);
 }
 
-// p_weapon.c Weapon_ETF_Rifle, before it looks at the fire button: the press is kept for the Riveter
+// p_weapon.c Weapon_ETF_Rifle, before it looks at the fire button: the press is kept for the Skeet Sweeper
 // and taken from the stand-in, which therefore never fires.
 void ARS_SweeperThink(edict_t *ent)
 {
@@ -142,12 +143,12 @@ void ARS_SweeperShell(edict_t *ent)
 
 static bool ARS_InAir(edict_t *e)
 {
-    return e->client && !e->groundentity && e->waterlevel < 2;
+    return e->client && !e->groundentity && e->waterlevel < 2 && !ARS_Sliding(e);  // a slider hovers: not a clay pigeon
 }
 
 // A burst is a real explosion, the rocket launcher's (small pops of fire and sparks were tried first
 // and were not explosive enough).
-static void ARS_RivetPop(vec3_t pos)
+static void ARS_PelletPop(vec3_t pos)
 {
     gi.WriteByte(svc_temp_entity);
     gi.WriteByte((gi.pointcontents(pos) & MASK_WATER) ? TE_ROCKET_EXPLOSION_WATER : TE_ROCKET_EXPLOSION);
@@ -155,24 +156,24 @@ static void ARS_RivetPop(vec3_t pos)
     gi.multicast(pos, MULTICAST_PHS);
 }
 
-// One rivet: it hits at once along `dir` and bursts where it ends.
-static void ARS_Rivet(edict_t *ent, vec3_t start, vec3_t dir)
+// One pellet: it hits at once along `dir` and bursts where it ends.
+static void ARS_Pellet(edict_t *ent, vec3_t start, vec3_t dir)
 {
     vec3_t end, pos, d, centre;
     edict_t *e = NULL;
     trace_t tr;
     float dist, points;
 
-    VectorMA(start, RIVET_RANGE, dir, end);
+    VectorMA(start, PELLET_RANGE, dir, end);
     tr = gi.trace(start, NULL, NULL, end, ent, MASK_SHOT);
     if (tr.fraction >= 1 || (tr.surface && (tr.surface->flags & SURF_SKY)))
         return;
     VectorMA(tr.endpos, -8, dir, pos);      // just off whatever it hit: from inside a wall a burst reaches nobody
     if (tr.ent && tr.ent->takedamage) {
         T_Damage(tr.ent, ent, ent, dir, tr.endpos, tr.plane.normal,
-                 (int)(RIVET_DAMAGE * (ARS_InAir(tr.ent) ? RIVET_AIR : 1) + 0.5f), 2, 0, MOD_SSHOTGUN);
+                 (int)(PELLET_DAMAGE * (ARS_InAir(tr.ent) ? PELLET_AIR : 1) + 0.5f), 2, 0, MOD_SSHOTGUN);
     }
-    while ((e = findradius(e, pos, RIVET_BURST_R + 40)) != NULL) {
+    while ((e = findradius(e, pos, PELLET_BURST_R + 40)) != NULL) {
         if (!e->takedamage)
             continue;
         VectorAdd(e->mins, e->maxs, centre);
@@ -181,19 +182,19 @@ static void ARS_Rivet(edict_t *ent, vec3_t start, vec3_t dir)
         dist = VectorLength(d) - 16;        // a player has a body: measured to about its skin
         if (dist < 0)
             dist = 0;
-        if (dist >= RIVET_BURST_R || gi.trace(pos, NULL, NULL, centre, NULL, MASK_SOLID).fraction < 1)
+        if (dist >= PELLET_BURST_R || gi.trace(pos, NULL, NULL, centre, NULL, MASK_SOLID).fraction < 1)
             continue;
-        points = RIVET_BURST * (1 - dist / RIVET_BURST_R);
+        points = PELLET_BURST * (1 - dist / PELLET_BURST_R);
         if (ARS_InAir(e))
-            points *= RIVET_AIR;
+            points *= PELLET_AIR;
         if (e == ent)
             points *= 0.5f;
         if (points < 1)
             continue;
         T_Damage(e, ent, ent, d, centre, vec3_origin, (int)(points + 0.5f), (int)points, DAMAGE_RADIUS, MOD_SSHOTGUN);
     }
-    ARS_FuelIgnite(pos, RIVET_BURST_R * 0.6f, ent);     // a burst is fire: it lights fuel
-    ARS_RivetPop(pos);
+    ARS_FuelIgnite(pos, PELLET_BURST_R * 0.6f, ent);     // a burst is fire: it lights fuel
+    ARS_PelletPop(pos);
 }
 
 // Skeet throws a player up: little damage, most of their sideways speed gone, so they hang as a target.
@@ -278,24 +279,24 @@ void ARS_SweeperFrame(edict_t *ent)
     eye[2] += ent->viewheight;
 
     if (attack && level.framenum >= r->next) {
-        if (ARS_SweeperPay(ent, RIVET_SHELLS)) {
-            if (level.framenum - r->last > RIVET_PAUSE)
+        if (ARS_SweeperPay(ent, PELLET_SHELLS)) {
+            if (level.framenum - r->last > PELLET_PAUSE)
                 r->shots = 0;       // a single shot long ago is no half pair
             r->last = level.framenum;
-            if (++r->shots >= RIVET_PAIR) {
+            if (++r->shots >= PELLET_PAIR) {
                 r->shots = 0;
-                r->next = level.framenum + RIVET_PAUSE;
+                r->next = level.framenum + PELLET_PAUSE;
             } else
-                r->next = level.framenum + RIVET_REFIRE;
-            for (i = 0; i < RIVET_COUNT; i++) {
-                VectorMA(forward, crandom() * RIVET_SPREAD / 8192.0f, right, dir);
-                VectorMA(dir, crandom() * RIVET_SPREAD / 8192.0f, up, dir);
+                r->next = level.framenum + PELLET_REFIRE;
+            for (i = 0; i < PELLET_COUNT; i++) {
+                VectorMA(forward, crandom() * PELLET_SPREAD / 8192.0f, right, dir);
+                VectorMA(dir, crandom() * PELLET_SPREAD / 8192.0f, up, dir);
                 VectorNormalize(dir);
-                ARS_Rivet(ent, eye, dir);
+                ARS_Pellet(ent, eye, dir);
                 if (!ent->inuse || ent->health <= 0)
                     break;      // their own bursts killed them
             }
-            gi.sound(ent, CHAN_WEAPON, gi.soundindex(RIVET_SOUND_FIRE), 1, ATTN_NORM, 0);
+            gi.sound(ent, CHAN_WEAPON, gi.soundindex(PELLET_SOUND_FIRE), 1, ATTN_NORM, 0);
             gi.WriteByte(svc_muzzleflash);
             gi.WriteShort(ent - g_edicts);
             gi.WriteByte(MZ_SSHOTGUN | (ent->client->silencer_shots ? MZ_SILENCED : 0));
@@ -337,7 +338,7 @@ bool ARS_SweeperAmmo(edict_t *ent)
 {
     const gitem_t *it = FindItem("Shells");
 
-    return ((int)dmflags->value & DF_INFINITE_AMMO) || !it || ent->client->pers.inventory[ITEM_INDEX(it)] >= RIVET_SHELLS;
+    return ((int)dmflags->value & DF_INFINITE_AMMO) || !it || ent->client->pers.inventory[ITEM_INDEX(it)] >= PELLET_SHELLS;
 }
 
 void ARS_SweeperPrecache(void)

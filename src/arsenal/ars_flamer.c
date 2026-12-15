@@ -38,13 +38,19 @@ of the License, or (at your option) any later version.
 #define FUEL_PATCH_R        52.0f   // it burns players this near
 #define FUEL_CHAIN_R        80.0f   // and lights fuel this near
 #define FUEL_MERGE_R        36.0f   // a blob landing this near an unlit puddle renews it
-#define FUEL_MAX            10      // puddles a player can have out
+#define FUEL_MAX            40      // puddles a player can have out (10 at first: a slick ended after 360 units)
+#define FUEL_MAX_ALL        100     // and all players together: every puddle is an entity, and a map has 1024
 #define FLAMER_SOUND        "arsenal/flame_loop.wav"    // our own, in the client pack (silent without it)
 #define FUEL_SOUND          "world/steam1.wav"
 #define PATCH_SOUND         "arsfire/burn.wav"          // the private pack's burning loop, as on a flare
 #define FLAMER_SPRITE       "sprites/arspuff.sp2"       // our own ball of fire (mkfire.py), 6 frames: one a server frame as a puff ages
 #define FLAMER_FRAMES       6
 #define FUEL_JET_SEGS       6       // beams the stream is made of
+#define FUEL_SLICK          "models/objects/arsslick/tris%d.md2"    // an unlit puddle: a flat film with petrol's rainbow
+                                                                    // sheen (tools/arsenal/mkslick.py, client pack)
+#define FUEL_SLICKS         4       // different films: a small one for tight places, then three sizes, so puddles do not all match
+#define FUEL_SLICK_SKINS    6       // the same film with its colour bands moved on: stepped, it shimmers
+#define FUEL_SLICK_STEP     3       // server frames a skin shows
 #define FUEL_JET_COLOUR     0x3b3b3b3b  // amber brown in Quake 2's palette
 #define FUEL_JET_STEPS      12      // steps of flight the stream is drawn over
 #define FUEL_JET_DT         0.05f   // seconds of flight between two of them
@@ -160,7 +166,7 @@ void ARS_FuelIgnite(vec3_t pos, float radius, edict_t *by)
     }
 }
 
-// A puddle: no model while unlit (a brown splash now and then shows it), a flame once lit.  Whoever
+// A puddle: a rainbow film on the surface while unlit, a flame once lit.  Whoever
 // poured it has the credit for what it burns.
 void ars_puddle_think(edict_t *self)
 {
@@ -173,11 +179,12 @@ void ars_puddle_think(edict_t *self)
         G_FreeEdict(self);
         return;
     }
-    if (!self->style) {
-        if (!((level.framenum + (self - g_edicts)) % 4))
-            ARS_FuelSplash(self->s.origin, self->movedir, 6);
+    if (!self->style) {     // unlit: the film shimmers (it was a brown splash now and then, no model)
+        self->s.skinnum = ((level.framenum + (self - g_edicts) * 2) / FUEL_SLICK_STEP) % FUEL_SLICK_SKINS;
         return;
     }
+    VectorClear(self->s.angles);
+    self->s.skinnum = 0;
     if (!by || !by->inuse || !by->client)
         by = self;
     VectorCopy(self->s.origin, foot);
@@ -210,21 +217,83 @@ static void ARS_PuddleLimit(edict_t *ent)
                     oldest = e;
             }
         if (n < FUEL_MAX || !oldest)
+            break;
+        G_FreeEdict(oldest);
+    }
+    for (;;) {      // and everybody's together: the oldest unlit one of anyone goes
+        n = 0;
+        oldest = NULL;
+        for (i = game.maxclients + 1, e = g_edicts + i; i < globals.num_edicts; i++, e++)
+            if (ARS_IsPuddle(e)) {
+                n++;
+                if (!e->style && (!oldest || e->count < oldest->count))
+                    oldest = e;
+            }
+        if (n < FUEL_MAX_ALL || !oldest)
             return;
         G_FreeEdict(oldest);
     }
 }
 
-static void ARS_PuddleSpawn(edict_t *by, vec3_t pos, vec3_t normal)
+// Does a film of this reach lie wholly on the surface at `pos`?  Eight points around it, each
+// looked for just under the film: over an edge there is nothing, and past the foot of a stair's
+// front face the point is inside the next step.
+static bool ARS_SlickFits(vec3_t pos, vec3_t n, float reach)
 {
-    edict_t *e, *p;
-    vec3_t d;
-    int i;
+    vec3_t up, t1, t2, a, b;
+    trace_t tr;
+    int k;
 
+    VectorSet(up, 0, 0, 1);
+    if (fabsf(n[2]) > 0.9f)
+        VectorSet(up, 1, 0, 0);
+    CrossProduct(n, up, t1);
+    VectorNormalize(t1);
+    CrossProduct(n, t1, t2);
+    for (k = 0; k < 8; k++) {
+        float c = cosf(k * M_PI / 4) * reach, sn = sinf(k * M_PI / 4) * reach;
+
+        VectorMA(pos, c, t1, a);
+        VectorMA(a, sn, t2, a);
+        VectorMA(a, -6, n, b);
+        VectorMA(a, 2, n, a);
+        tr = gi.trace(a, NULL, NULL, b, NULL, MASK_SOLID);
+        if (tr.startsolid || tr.allsolid || tr.fraction >= 1)
+            return false;
+    }
+    return true;
+}
+
+static void ARS_PuddleSpawn(edict_t *by, vec3_t at, vec3_t normal)
+{
+    // how far each film reaches, by its number (tools/arsenal/mkslick.py SIZES; the film fades out
+    // well inside its model)
+    static const float fit[FUEL_SLICKS] = { 11, 22, 26, 31 };
+    edict_t *e, *p;
+    vec3_t d, pos, n, down;
+    trace_t tr;
+    int i, pick, fits[FUEL_SLICKS], nfit = 0;
+
+    VectorCopy(at, pos);
+    VectorSet(n, 0, 0, 1);
+    if (normal && VectorLength(normal) > 0.5f)
+        VectorCopy(normal, n);
+    // Fuel on an upright face too small to hold it -- the front of a stair, the side of a ledge --
+    // runs down to the floor under it.  (Drawn there, the film stood up in the air past the step.)
+    if (fabsf(n[2]) < 0.7f && !ARS_SlickFits(pos, n, fit[0])) {
+        VectorMA(pos, 4, n, d);
+        VectorCopy(d, down);
+        down[2] -= 256;
+        tr = gi.trace(d, NULL, NULL, down, NULL, MASK_SOLID);
+        if (tr.fraction < 1 && !tr.startsolid && tr.plane.normal[2] > 0.7f) {
+            VectorCopy(tr.endpos, pos);
+            VectorCopy(tr.plane.normal, n);
+        }
+    }
     for (i = game.maxclients + 1, e = g_edicts + i; i < globals.num_edicts; i++, e++) {
         if (!ARS_IsPuddle(e))
             continue;
-        VectorSubtract(e->s.origin, pos, d);
+        VectorSubtract(e->pos1, pos, d);
         if (VectorLength(d) > FUEL_MERGE_R)
             continue;
         if (!e->style)      // more fuel on an unlit puddle: it lasts from now; on a burning one it is gone
@@ -237,13 +306,24 @@ static void ARS_PuddleSpawn(edict_t *by, vec3_t pos, vec3_t normal)
     p->activator = by;
     p->movetype = MOVETYPE_NONE;
     p->solid = SOLID_NOT;
-    VectorSet(p->movedir, 0, 0, 1);
-    if (normal && VectorLength(normal) > 0.5f)
-        VectorCopy(normal, p->movedir);
+    VectorCopy(n, p->movedir);
+    // the biggest films that lie wholly on the surface here, one of them at random; on a stair's
+    // tread or a narrow ledge that is the small one, and it is the small one where nothing fits
+    for (i = 1; i < FUEL_SLICKS; i++)
+        if (ARS_SlickFits(pos, n, fit[i]))
+            fits[nfit++] = i;
+    pick = nfit ? fits[(int)(random() * nfit) % nfit] : 0;
     VectorMA(pos, 3, p->movedir, p->s.origin);  // just off the surface it lies or hangs on: an entity
                                                 // inside a wall reaches nobody
     VectorCopy(p->s.origin, p->pos1);
     p->count = level.framenum + (int)(FUEL_PUDDLE_TIME * BASE_FRAMERATE);
+    // the film lies on the surface: the model's flat side is across its X axis, which the angles
+    // point along the surface's normal; turned at random about it so no two puddles match.  Not
+    // full bright: it takes the light of where it lies, and so sits in the floor instead of on it.
+    p->s.modelindex = gi.modelindex(va(FUEL_SLICK, pick));
+    vectoangles(p->movedir, p->s.angles);
+    p->s.angles[ROLL] = random() * 360;
+    p->s.renderfx = RF_TRANSLUCENT;
     p->think = ars_puddle_think;
     p->nextthink = level.framenum + 1;
     gi.linkentity(p);
@@ -496,7 +576,7 @@ void ARS_FlamerFrame(edict_t *ent)
     // Where the stream is drawn from.  The server knows the player a moment in the past (their client
     // predicts their movement), so a strafing player would see the stream leave from behind them: it
     // starts where they will be by the time it is drawn, as the saber's blade does.
-    VectorMA(start, FLAMER_LEAD + cl->ping * 0.001f, ent->velocity, shown);
+    VectorMA(start, (cl->ps.pmove.pm_flags & PMF_NO_PREDICTION) ? 0 : FLAMER_LEAD + cl->ping * 0.001f, ent->velocity, shown);     // no lead in a slide
     if (gi.trace(start, NULL, NULL, shown, ent, MASK_SOLID).fraction < 1)
         VectorCopy(start, shown);
 
@@ -540,8 +620,11 @@ bool ARS_FlamerAmmo(edict_t *ent)
 
 void ARS_FlamerPrecache(void)
 {
-    if (ARS_Enabled() && ARS_GunOn("flamethrower"))
+    if (ARS_Enabled() && ARS_GunOn("flamethrower")) {
         gi.modelindex(FLAMER_SPRITE);
+        for (int i = 0; i < FUEL_SLICKS; i++)
+            gi.modelindex(va(FUEL_SLICK, i));
+    }
 }
 
 // A slot's next player starts clean; the last one's unlit puddles go with them.

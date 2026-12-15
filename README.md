@@ -386,6 +386,7 @@ A package holds the game library, the botlib built for the same platform, the de
 | file | for |
 |---|---|
 | [`docs/cvars.md`](docs/cvars.md), [`docs/commands.md`](docs/commands.md), [`docs/entities.md`](docs/entities.md) | operators: what you can set, type and spawn |
+| [`docs/arsenal.md`](docs/arsenal.md) | branch `arsenal`: the weapons mod, its guns, and what a player needs to play it |
 | [`colosseum/README.md`](colosseum/README.md) | operators: the shipped config set, file by file |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | building the library and running its checks |
 | [`SPECS.md`](SPECS.md) | the specification of record: every requirement, and the reasoning behind the merge |
@@ -495,3 +496,11 @@ The bot brain is the fork [specialk2hz/q3a_bot_backport_for_q2](https://github.c
 
 Measuring: `sv igstats` (per-player counters, per-hook and per-pad-flight lines) and `tools/igbench.py`
 (seeded, frame-counted bot matches compared with confidence intervals).
+
+### Branch `arsenal`: the weapons mod
+
+A work in progress on its own branch: a weapons mod in which every gun is changed, a number key holds
+a family of guns, and every gun has an alt-fire on the `+use` button. Twelve guns are playable (keys 1,
+2 and 4), with a crouch slide and a wall jump beside them. It is all behind `arsenal`, off by default,
+so the branch with `arsenal 0` plays as `instagib` does. [`docs/arsenal.md`](docs/arsenal.md) has the
+guns, the binds and the settings.

@@ -22,11 +22,12 @@ of the License, or (at your option) any later version.
 #include "g_local.h"
 #include "arsenal/arsenal.h"
 
-#define SAW_HEAT_TIME   5.0f    // seconds of sawing from cold to a stall
+#define SAW_HEAT_TIME   7.0f    // seconds of sawing from cold to a stall
 #define SAW_COOL_TIME   2.5f    // seconds from full heat to cold
 #define SAW_STALL       1.5f    // seconds the saw is dead after a stall
-#define SAW_REACH       96.0f   // the blade hurts from a little way off (the stock Chainfist: 64)
+#define SAW_REACH       100.0f  // the blade hurts from a little way off (the stock Chainfist: 64)
 #define SAW_DAMAGE      10      // a server frame on a player: 100 a second, 100 health in about 1 s
+#define SAW_CLIMB       0       // the wall climb: off (it got in the way of pressing an attack near walls); 1 brings it back
 #define SAW_CLIMB_SPEED 240.0f  // upward speed while sawing into a wall
 #define SAW_CLIMB_HEAT  2.0f    // climbing heats this many times faster: about 600 units of wall
 #define SAW_DEFLECT_R   72.0f   // how near the blade a shot must be
@@ -76,6 +77,60 @@ static bool ARS_SawInHand(edict_t *ent)
 }
 
 // weapon_chainfist_fire asks: is the stock melee replaced for this player?
+// p_client.c ClientThink, just before the pmove of one move command: with the saw in hand a person
+// runs a little faster (SAW_RUN against the engine's 300), to close on people.  The engine's ground
+// move cannot go past 300 by itself: it only adds speed below 300 and its friction pulls a faster
+// runner back.  So at a full run along the keys the velocity handed to the engine is the wanted
+// speed with that command's friction already added back, and the engine leaves it alone.  A client
+// predicts 300, so the runner's own screen sits a few units behind where they are; steady, not felt
+// as a jerk.  Not in a slide, a crouch, the air or water.
+#define SAW_RUN         330.0f
+void ARS_SawRun(edict_t *ent, pmove_t *pm)
+{
+    float dt = pm->cmd.msec * 0.001f, keep, speed, yaw, wx, wy, len;
+    float top = ARS_SawInHand(ent) ? SAW_RUN : ARS_OverRun(ent);    // the saw, or Overburn warm or hot
+    int i;
+
+    if (top <= 0 || !ent->groundentity || pm->s.pm_type != PM_NORMAL || pm->cmd.upmove < 0 ||
+        (pm->s.pm_flags & PMF_DUCKED) || ent->waterlevel >= 2 || ARS_Sliding(ent) || dt <= 0)
+        return;
+    yaw = ent->client->v_angle[YAW] * M_PI / 180;
+    wx = cosf(yaw) * pm->cmd.forwardmove + sinf(yaw) * pm->cmd.sidemove;
+    wy = sinf(yaw) * pm->cmd.forwardmove - cosf(yaw) * pm->cmd.sidemove;
+    len = sqrtf(wx * wx + wy * wy);
+    speed = sqrtf(ent->velocity[0] * ent->velocity[0] + ent->velocity[1] * ent->velocity[1]);
+    if (len < 200 || speed < 200 || speed > top + 5)
+        return;     // not running on the keys yet, or already faster by other means
+    // The engine's own ground move, done here with a top speed of SAW_RUN: friction first, then the
+    // push toward the keys.  (The first version only stretched the old velocity, which kept the old
+    // heading: with the friction cancelled nothing wore the old direction away, so turns slid.)
+    {
+        float vx = ent->velocity[0], vy = ent->velocity[1], cur, add, acc;
+
+        keep = 1 - 6 * dt;
+        if (keep < 0.2f)
+            keep = 0.2f;
+        vx *= keep;
+        vy *= keep;
+        wx /= len;
+        wy /= len;
+        cur = vx * wx + vy * wy;
+        add = top - cur;
+        if (add > 0) {
+            acc = 10 * dt * top;
+            if (acc > add)
+                acc = add;
+            vx += acc * wx;
+            vy += acc * wy;
+        }
+        // handed over with this command's friction added back, so the engine's own friction lands on it
+        ent->velocity[0] = vx / keep;
+        ent->velocity[1] = vy / keep;
+    }
+    for (i = 0; i < 2; i++)
+        pm->s.velocity[i] = COORD2SHORT(ent->velocity[i]);
+}
+
 bool ARS_SawOwns(edict_t *ent)
 {
     return ARS_GunOn("chainsaw") && ent->client && !(ent->flags & (FL_BOT | FL_BOTCLIENT));
@@ -289,10 +344,12 @@ void ARS_SawFrame(edict_t *ent)
         } else if (tr.fraction < 1 && tr.ent && (tr.ent == world || tr.ent->solid == SOLID_BSP) &&
                    tr.plane.normal[2] > -0.5f && tr.plane.normal[2] < 0.5f) {
             // a wall, and only a wall (the map or a door, never a player or a body): up it goes
-            if (ent->velocity[2] < SAW_CLIMB_SPEED)
-                ent->velocity[2] = SAW_CLIMB_SPEED;
-            ent->groundentity = NULL;
-            s->heat += step / SAW_HEAT_TIME * (SAW_CLIMB_HEAT - 1);
+            if (SAW_CLIMB) {
+                if (ent->velocity[2] < SAW_CLIMB_SPEED)
+                    ent->velocity[2] = SAW_CLIMB_SPEED;
+                ent->groundentity = NULL;
+                s->heat += step / SAW_HEAT_TIME * (SAW_CLIMB_HEAT - 1);
+            }
             ARS_SawSparks(tr.endpos, tr.plane.normal);
         }
     }

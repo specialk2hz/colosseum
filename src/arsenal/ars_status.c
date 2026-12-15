@@ -102,6 +102,18 @@ static void ARS_StatusLightning(edict_t *to, edict_t *from, vec3_t end, vec3_t s
     gi.multicast(start, MULTICAST_PVS);
 }
 
+// The shock scatter's Discharge is the same shock made bigger: it lasts longer, its arcs reach
+// farther and so does the lightning that comes off the victim.  Set for the length of one
+// ARS_Afflict call (the arcs, the time) and remembered per victim (the lightning's reach).
+static float ars_shock_secs, ars_shock_arc;
+static int ars_shock_wide[MAX_CLIENTS];     // framenum until which this player's lightning is the big one
+
+// For other files (ars_shock.c).
+void ARS_Lightning(edict_t *to, edict_t *from, vec3_t end, vec3_t start)
+{
+    ARS_StatusLightning(to, from, end, start);
+}
+
 // While a player is shocked: lightning comes off them, a new stroke each frame to somewhere close by.
 static void ARS_StatusZap(edict_t *ent)
 {
@@ -110,9 +122,14 @@ static void ARS_StatusZap(edict_t *ent)
     VectorCopy(ent->s.origin, start);
     start[2] += 8;
     VectorCopy(start, end);
-    end[0] += crandom() * 90;
-    end[1] += crandom() * 90;
-    end[2] += crandom() * 50;
+    {
+        int c = ent - g_edicts - 1;
+        float k = (c >= 0 && c < MAX_CLIENTS && level.framenum < ars_shock_wide[c]) ? 2.2f : 1;
+
+        end[0] += crandom() * 90 * k;
+        end[1] += crandom() * 90 * k;
+        end[2] += crandom() * 50 * k;
+    }
     ARS_StatusLightning(ent, ent, end, start);
 }
 
@@ -213,6 +230,21 @@ static void ARS_StatusFlames(edict_t *ent, ars_status_t *st, bool on)
     }
 }
 
+void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind);
+
+// The big shock: `secs` long, arcs to players within `arc` units.
+void ARS_AfflictShock(edict_t *victim, edict_t *attacker, float secs, float arc)
+{
+    int c = victim - g_edicts - 1;
+
+    ars_shock_secs = secs;
+    ars_shock_arc = arc;
+    ARS_Afflict(victim, attacker, ARS_SHOCK);
+    ars_shock_secs = ars_shock_arc = 0;
+    if (c >= 0 && c < MAX_CLIENTS)
+        ars_shock_wide[c] = level.framenum + (int)(secs * BASE_FRAMERATE);
+}
+
 // A hit leaves an effect on a player.  A second hit starts its time again.
 void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind)
 {
@@ -229,7 +261,7 @@ void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind)
     if (kind == ARS_FUEL && st->until[ARS_FIRE])
         kind = ARS_FIRE, st->until[ARS_FUEL] = 1;
     was = st->until[kind] != 0;     // a flare renews fire every frame: no sound each time
-    until = level.framenum + (int)(secs[kind] * BASE_FRAMERATE);
+    until = level.framenum + (int)((kind == ARS_SHOCK && ars_shock_secs > 0 ? ars_shock_secs : secs[kind]) * BASE_FRAMERATE);
     if (kind == ARS_FIRE && st->until[ARS_FUEL]) {
         until = level.framenum + (int)(FUEL_FIRE_TIME * BASE_FRAMERATE);
         st->until[ARS_FUEL] = 0;
@@ -253,7 +285,7 @@ void ARS_Afflict(edict_t *victim, edict_t *attacker, int kind)
             if (!e->inuse || e == victim || e == attacker || e->health < 1 || !e->takedamage)
                 continue;
             VectorSubtract(e->s.origin, victim->s.origin, d);
-            if (VectorLength(d) > SHOCK_ARC_R || !CanDamage(e, victim))
+            if (VectorLength(d) > (ars_shock_arc > 0 ? ars_shock_arc : SHOCK_ARC_R) || !CanDamage(e, victim))
                 continue;
             ARS_StatusArc(victim, e);
             VectorNormalize(d);
@@ -319,6 +351,8 @@ void ARS_StatusFrame(edict_t *ent)
     if (!st || !ARS_Enabled())
         return;
     ARS_SweeperShell(ent);
+    ARS_ShockTagFrame(ent);
+    ARS_OverBurnFrame(ent);
     if (ent->health < 1 || ent->deadflag || level.intermission_framenum) {
         memset(st->until, 0, sizeof(st->until));
         ARS_StatusFlames(ent, st, false);
@@ -394,6 +428,15 @@ void ARS_StatusMove(edict_t *ent, usercmd_t *ucmd)
         ucmd->buttons &= ~BUTTON_ATTACK;    // a blinded bot: no shooting, and it looks about wildly
         ucmd->angles[YAW] += ANGLE2SHORT(crandom() * FLASH_AIM);
         ucmd->angles[PITCH] += ANGLE2SHORT(crandom() * FLASH_AIM * 0.3f);
+    }
+    {   // staggered by the shock scatter: slowed steps for a moment
+        float k = ARS_ShockSlow(ent);
+
+        k *= ARS_SpinSlow(ent);     // and winding up the Spin-up
+        if (k < 1) {
+            ucmd->forwardmove *= k;
+            ucmd->sidemove *= k;
+        }
     }
     if (!st->until[ARS_COLD])
         return;

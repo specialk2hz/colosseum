@@ -1132,6 +1132,8 @@ void ClientEndServerFrame(edict_t *ent)
     // all cyclic walking effects
     //
     xyspeed = sqrtf(ent->velocity[0] * ent->velocity[0] + ent->velocity[1] * ent->velocity[1]);
+    if (ARS_Sliding(ent))   // ARS: a slide is a glide: no walking bob, no footsteps (arsenal_slide)
+        xyspeed = 0;
 
     if (xyspeed < 5) {
         bobmove = 0;

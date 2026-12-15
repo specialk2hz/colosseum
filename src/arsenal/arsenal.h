@@ -85,3 +85,58 @@ int ARS_SweeperGauge(edict_t *ent, const char **label);
 void ARS_SweeperClear(edict_t *ent);
 void ARS_SweeperPrecache(void);                     // g_spawn.c: a map starts
 bool ARS_SweeperAmmo(edict_t *ent);                 // shells for a shot
+
+// ars_slide.c -- the crouch slide (`arsenal_slide 1`)
+void ARS_SlidePre(edict_t *ent, pmove_t *pm);       // p_client.c ClientThink: before a move command's pmove
+void ARS_SlidePost(edict_t *ent);                   // and after its result was saved
+void ARS_SlideClear(edict_t *ent);
+bool ARS_Sliding(edict_t *ent);                     // p_view.c: no walking bob or footsteps in a slide
+void ARS_SlideFrame(edict_t *ent);                  // once a server frame: the slide's sound starts and stops
+bool ARS_SaberHolding(edict_t *ent);                // a person with the saber in hand
+void ARS_WallJump(edict_t *ent, pmove_t *pm);       // ClientThink, before the pmove: a kick off a wall in the air
+void ARS_SawRun(edict_t *ent, pmove_t *pm);         // ClientThink, before the pmove: the chainsaw's faster run
+void ARS_Lightning(edict_t *to, edict_t *from, vec3_t end, vec3_t start);  // the tesla's lightning stroke
+void ARS_ShockThink(edict_t *ent);                  // p_weapon.c Weapon_Disintegrator: the stand-in never fires
+void ARS_ShockFrame(edict_t *ent);                  // once a server frame
+void ARS_ShockTagFrame(edict_t *ent);               // ars_status.c: a tagged player crackles
+int ARS_ShockGauge(edict_t *ent, const char **label);
+void ARS_ShockClear(edict_t *ent);
+void ARS_ShockPrecache(void);
+bool ARS_ShockAmmo(edict_t *ent);
+void ARS_AfflictShock(edict_t *victim, edict_t *attacker, float secs, float arc);   // the shock, longer and reaching farther
+float ARS_ShockSlow(edict_t *ent);                  // ars_status.c: a staggered player's steps (1 = not staggered)
+
+// ars_scrap.c -- the Scrapper (a candidate for key 2's fifth place)
+void ARS_ScrapThink(edict_t *ent);                  // p_weapon.c Weapon_ProxLauncher: the stand-in never fires
+void ARS_ScrapFrame(edict_t *ent);                  // once a server frame
+int ARS_ScrapGauge(edict_t *ent, const char **label);
+void ARS_ScrapClear(edict_t *ent);
+void ARS_ScrapPrecache(void);
+bool ARS_ScrapAmmo(edict_t *ent);
+
+// ars_overburn.c -- Overburn, the shotgun that runs hot
+void ARS_OverThink(edict_t *ent);                   // p_weapon.c Weapon_Chaingun: the stand-in never fires
+void ARS_OverFrame(edict_t *ent);                   // once a server frame, whatever gun is in hand
+void ARS_OverBurnFrame(edict_t *ent);               // ars_status.c: the pellets' burn, for everybody
+float ARS_OverRun(edict_t *ent);                    // ars_saw.c ARS_SawRun: its faster run when warm (0 = none)
+int ARS_OverGauge(edict_t *ent, const char **label);
+void ARS_OverClear(edict_t *ent);
+void ARS_OverPrecache(void);
+bool ARS_OverAmmo(edict_t *ent);
+
+// ars_spin.c -- the Spin-up (key 4)
+void ARS_SpinThink(edict_t *ent);                   // p_weapon.c Weapon_Machinegun: the stand-in never fires
+void ARS_SpinFrame(edict_t *ent);                   // once a server frame
+float ARS_SpinSlow(edict_t *ent);                   // ars_status.c: its holder walks slower as it spins (1 = not slowed)
+int ARS_SpinGauge(edict_t *ent, const char **label);
+void ARS_SpinClear(edict_t *ent);
+void ARS_SpinPrecache(void);                        // g_spawn.c: a map starts
+bool ARS_SpinHolding(edict_t *ent);                 // ars_slide.c: no slide with the Spin-up in hand
+
+// ars_nail.c -- the Nailgun (key 4)
+void ARS_NailThink(edict_t *ent);                   // p_weapon.c Weapon_HyperBlaster: the stand-in never fires
+void ARS_NailFrame(edict_t *ent);                   // once a server frame
+int ARS_NailGauge(edict_t *ent, const char **label);
+void ARS_NailClear(edict_t *ent);
+void ARS_NailPrecache(void);
+bool ARS_NailAmmo(edict_t *ent);

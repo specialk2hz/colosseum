@@ -1322,6 +1322,7 @@ void Weapon_ProxLauncher(edict_t *ent)
     static int      pause_frames[]  = {34, 51, 59, 0};
     static int      fire_frames[]   = {6, 0};
 
+    ARS_ScrapThink(ent);    // ARS: as the Scrapper's stand-in the Prox Launcher never fires (arsenal)
     Weapon_Generic(ent, 5, 16, 59, 64, pause_frames, fire_frames, weapon_grenadelauncher_fire);
 
     // The Reckoning's Quad Fire is a second pass through Weapon_Generic, which
@@ -1542,6 +1543,7 @@ void Weapon_HyperBlaster(edict_t *ent)
     static const int pause_frames[] = {0};
     static const int fire_frames[]  = {6, 7, 8, 9, 10, 11, 0};
 
+    ARS_NailThink(ent);     // ARS: as the Nailgun's stand-in the HyperBlaster never fires (arsenal)
     Weapon_Generic(ent, 5, 20, 49, 53, pause_frames, fire_frames, Weapon_HyperBlaster_Fire);
 
     // RAFAEL
@@ -1644,6 +1646,7 @@ void Weapon_Machinegun(edict_t *ent)
     static const int pause_frames[] = {23, 45, 0};
     static const int fire_frames[]  = {4, 5, 0};
 
+    ARS_SpinThink(ent);     // ARS: as the Spin-up's stand-in the Machinegun never fires (arsenal)
     Weapon_Generic(ent, 3, 5, 45, 49, pause_frames, fire_frames, Machinegun_Fire);
 
     // RAFAEL
@@ -1762,6 +1765,7 @@ void Weapon_Chaingun(edict_t *ent)
     static const int pause_frames[] = {38, 43, 51, 61, 0};
     static const int fire_frames[]  = {5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 0};
 
+    ARS_OverThink(ent);     // ARS: as Overburn's stand-in the Chaingun never fires (arsenal)
     Weapon_Generic(ent, 4, 31, 61, 64, pause_frames, fire_frames, Chaingun_Fire);
 
     // RAFAEL
@@ -2622,6 +2626,7 @@ void Weapon_Disintegrator(edict_t *ent)
 //  static int  fire_frames[]   = {7, 0};
     static int  fire_frames[]   = {5, 0};
 
+    ARS_ShockThink(ent);    // ARS: as the shock scatter's stand-in the Disruptor never fires (arsenal)
     Weapon_Generic(ent, 4, 9, 29, 34, pause_frames, fire_frames, weapon_tracker_fire);
 
     // Quad Fire, as Weapon_ProxLauncher says.

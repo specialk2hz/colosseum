@@ -1570,6 +1570,11 @@ void SP_worldspawn(edict_t *ent)
     ARS_FlarePrecache();    // ARS: the flare gun's spike, likewise (arsenal)
     ARS_FlamerPrecache();   // ARS: the flamethrower's fireball sprite (arsenal)
     ARS_SweeperPrecache();  // ARS: the Skeet Sweeper's charge (arsenal)
+    ARS_ShockPrecache();    // ARS: the shock scatter's sounds (arsenal)
+    ARS_ScrapPrecache();    // ARS: the Scrapper's shards (arsenal)
+    ARS_OverPrecache();     // ARS: Overburn's flame and sounds (arsenal)
+    ARS_SpinPrecache();     // ARS: the Spin-up's sounds (arsenal)
+    ARS_NailPrecache();     // ARS: the Nailgun's nail and sounds (arsenal)
     gi.modelindex("models/objects/gibs/arm/tris.md2");
     gi.modelindex("models/objects/gibs/bone/tris.md2");
     gi.modelindex("models/objects/gibs/bone2/tris.md2");

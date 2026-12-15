@@ -4089,6 +4089,9 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
         pm.cmd = *ucmd;
         IG_BotPmove(ent, &pm.s, &pm.cmd); // IG: bots land like Q2PRO clients (IG-14, IG-31)
         ARS_StatusMove(ent, &pm.cmd);   // ARS: a cold player moves slower (arsenal)
+        ARS_SlidePre(ent, &pm);         // ARS: the crouch slide moves the player itself (arsenal_slide)
+        ARS_WallJump(ent, &pm);         // ARS: a kick off a wall in the air (arsenal_walljump)
+        ARS_SawRun(ent, &pm);           // ARS: a person holding the chainsaw runs a little faster
 
         pm.trace = PM_trace;    // adds default parms
         pm.pointcontents = gi.pointcontents;
@@ -4136,6 +4139,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
         else
             ent->viewheight = pm.viewheight;
         //ROGUE
+        ARS_SlidePost(ent);     // ARS: a sliding player's eyes stay higher than a crouch's (arsenal_slide)
 
         ent->waterlevel = pm.waterlevel;
         ent->watertype = pm.watertype;
