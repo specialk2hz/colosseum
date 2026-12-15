@@ -316,7 +316,7 @@ IG_SRC = \
 
 # src/arsenal/ -- the weapons mod (branch arsenal).  // ARS:
 ARS_SRC = \
-	arsenal/ars_select.c arsenal/ars_blaster.c arsenal/ars_saw.c arsenal/ars_saber.c arsenal/ars_status.c arsenal/ars_flare.c arsenal/ars_hydra.c arsenal/ars_flamer.c arsenal/ars_sweeper.c arsenal/ars_slide.c arsenal/ars_walljump.c arsenal/ars_shock.c arsenal/ars_scrap.c arsenal/ars_overburn.c arsenal/ars_spin.c arsenal/ars_nail.c
+	arsenal/ars_select.c arsenal/ars_blaster.c arsenal/ars_saw.c arsenal/ars_saber.c arsenal/ars_status.c arsenal/ars_flare.c arsenal/ars_hydra.c arsenal/ars_flamer.c arsenal/ars_sweeper.c arsenal/ars_slide.c arsenal/ars_walljump.c arsenal/ars_shock.c arsenal/ars_scrap.c arsenal/ars_overburn.c arsenal/ars_spin.c arsenal/ars_nail.c arsenal/ars_vamp.c
 
 GAME_SRC = \
 	g_ai.c g_chase.c g_cmds.c g_combat.c g_func.c g_items.c g_main.c \

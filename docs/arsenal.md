@@ -51,6 +51,7 @@ at the end of the item list (`weapon_ars_*`), wearing a stock gun's models until
 | 2 | Scrapper | `scrapper` | Shards of hot metal that bounce | A slug that bursts into a storm of shards, on a second press or where it lands |
 | 2 | Overburn | `overburn` | Bursts of two to four shots that burn; heat makes it stronger and its holder faster, and sets them alight at the top | Vent: dumps the heat as a ring of flame |
 | 4 | Thrasher | `thrasher` | Held, it fires faster and straighter while its holder slows | Recoil ride: spends the spin as a stream whose recoil throws the holder backward |
+| 4 | Vampire gun | `vampire` | A bullet stream whose hits give health back and fill a blood meter; a full meter pays a short quad damage | Blood price: the quad now, the missing meter paid from the holder's own health |
 | 4 | Nailgun | `nailgun` | Fast nails that stay where they hit; the gun holds thirty and spends no ammunition | Recall: the nails fly home through whoever is in the way, and back into the gun |
 
 Shared by the guns: fire, fuel, poison, cold and shock as conditions on a player

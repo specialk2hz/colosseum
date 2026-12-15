@@ -1563,6 +1563,19 @@ void Weapon_ArsNailgun(edict_t *ent)
     Weapon_Generic(ent, 5, 20, 49, 53, pause_frames, fire_frames, Weapon_HyperBlaster_Fire);
 }
 
+static void Machinegun_Fire(edict_t *ent);     // ARS: defined further down
+
+// ARS: the arsenal mod's vampire gun, an item of its own wearing the Machinegun's view model
+// (src/arsenal/ars_vamp.c).
+void Weapon_ArsVampire(edict_t *ent)
+{
+    static const int pause_frames[] = {23, 45, 0};
+    static const int fire_frames[]  = {4, 5, 0};
+
+    ARS_VampThink(ent);
+    Weapon_Generic(ent, 3, 5, 45, 49, pause_frames, fire_frames, Machinegun_Fire);
+}
+
 /*
 ======================================================================
 

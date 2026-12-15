@@ -39,7 +39,7 @@ static const char *const ars_slotname[ARS_SLOTS] = {
 static const char *const ars_slotguns[ARS_SLOTS][ARS_PER] = {
     [1] = { "Blaster", "Ionripper", "Chainfist", "Phalanx" },  // blaster, saber, chainsaw, Riveter (the spike gun)
     [2] = { "Shotgun", "Super Shotgun", "ETF Rifle", "Disruptor", "Prox Launcher", "Chaingun" },   // Hydra, flamethrower, Skeet Sweeper, shock scatter; then Scrapper and Overburn (the Blunderbuss was tried here and dropped)
-    [4] = { "Machinegun", "Nailgun" },  // Thrasher; the Nailgun is an item of its own (g_items.c)
+    [4] = { "Machinegun", "Nailgun", "Vampire Gun" },   // Thrasher; the others are items of their own (g_items.c)
     [5] = { "Plasma Beam" },
     [6] = { "Grenade Launcher", "Grenades", "Trap", "Tesla" },
     [7] = { "Rocket Launcher" },
@@ -170,6 +170,8 @@ static const char *ARS_GunName(const gitem_t *it)
         return "thrasher";
     if (!Q_stricmp(it->pickup_name, "Nailgun"))
         return "nailgun";
+    if (!Q_stricmp(it->pickup_name, "Vampire Gun"))
+        return "vampire";
     return NULL;
 }
 
@@ -194,7 +196,9 @@ static int ARS_Gauge(edict_t *ent, const char **label)
         g = ARS_OverGauge(ent, label);
     if (g < 0)
         g = ARS_SpinGauge(ent, label);
-    return g >= 0 ? g : ARS_NailGauge(ent, label);
+    if (g < 0)
+        g = ARS_NailGauge(ent, label);
+    return g >= 0 ? g : ARS_VampGauge(ent, label);
 }
 
 static void ARS_Build(void)
@@ -508,6 +512,7 @@ void ARS_Hud(edict_t *ent)
     ARS_OverFrame(ent);
     ARS_SpinFrame(ent);
     ARS_NailFrame(ent);
+    ARS_VampFrame(ent);
     ARS_SlideFrame(ent);
     ARS_BlasterFrame(ent);
     if (a->held >= 0)
@@ -667,6 +672,7 @@ void ARS_ClientClear(edict_t *ent)
     ARS_OverClear(ent);
     ARS_SpinClear(ent);
     ARS_NailClear(ent);
+    ARS_VampClear(ent);
     ARS_SlideClear(ent);
     ARS_StatusClear(ent);
 }

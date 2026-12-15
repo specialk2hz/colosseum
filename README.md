@@ -500,7 +500,7 @@ Measuring: `sv igstats` (per-player counters, per-hook and per-pad-flight lines)
 ### Branch `arsenal`: the weapons mod
 
 A work in progress on its own branch: a weapons mod in which every gun is changed, a number key holds
-a family of guns, and every gun has an alt-fire on the `+use` button. Twelve guns are playable (keys 1,
+a family of guns, and every gun has an alt-fire on the `+use` button. Thirteen guns are playable (keys 1,
 2 and 4), with a crouch slide and a wall jump beside them. It is all behind `arsenal`, off by default,
 so the branch with `arsenal 0` plays as `instagib` does. [`docs/arsenal.md`](docs/arsenal.md) has the
 guns, the binds and the settings.

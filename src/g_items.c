@@ -33,6 +33,7 @@ void Weapon_Machinegun(edict_t *ent);
 void Weapon_Chaingun(edict_t *ent);
 void Weapon_HyperBlaster(edict_t *ent);
 void Weapon_ArsNailgun(edict_t *ent);     // ARS: the arsenal mod's own weapons (p_weapon.c)
+void Weapon_ArsVampire(edict_t *ent);
 void Weapon_RocketLauncher(edict_t *ent);
 void Weapon_Grenade(edict_t *ent);
 void Weapon_GrenadeLauncher(edict_t *ent);
@@ -3572,6 +3573,26 @@ const gitem_t itemlist[] = {
         .pickup_name        = "Nailgun",
         .flags              = IT_WEAPON | IT_STAY_COOP,
         .weapmodel          = WEAP_HYPERBLASTER,
+    },
+
+    /*QUAKED weapon_ars_vampire (.3 .3 1) (-16 -16 -16) (16 16 16)
+    */
+    {
+        .classname          = "weapon_ars_vampire",
+        .pickup             = Pickup_Weapon,
+        .use                = Use_Weapon,
+        .drop               = Drop_Weapon,
+        .weaponthink        = Weapon_ArsVampire,
+        .pickup_sound       = "misc/w_pkup.wav",
+        .world_model        = "models/weapons/g_machn/tris.md2",
+        .world_model_flags  = EF_ROTATE,
+        .view_model         = "models/weapons/v_machn/tris.md2",
+        .icon               = "w_machinegun",
+        .pickup_name        = "Vampire Gun",
+        .quantity           = 1,
+        .ammo               = "Bullets",
+        .flags              = IT_WEAPON | IT_STAY_COOP,
+        .weapmodel          = WEAP_MACHINEGUN,
     },
 
     // end of list marker

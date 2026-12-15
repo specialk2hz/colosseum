@@ -140,3 +140,10 @@ int ARS_NailGauge(edict_t *ent, const char **label);
 void ARS_NailClear(edict_t *ent);
 void ARS_NailPrecache(void);
 bool ARS_NailAmmo(edict_t *ent);
+
+// ars_vamp.c -- the vampire gun (key 4)
+void ARS_VampThink(edict_t *ent);                   // p_weapon.c Weapon_ArsVampire
+void ARS_VampFrame(edict_t *ent);                   // once a server frame
+int ARS_VampGauge(edict_t *ent, const char **label);
+void ARS_VampClear(edict_t *ent);
+void ARS_VampPrecache(void);
