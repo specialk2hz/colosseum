@@ -32,6 +32,7 @@ void Weapon_SuperShotgun(edict_t *ent);
 void Weapon_Machinegun(edict_t *ent);
 void Weapon_Chaingun(edict_t *ent);
 void Weapon_HyperBlaster(edict_t *ent);
+void Weapon_ArsNailgun(edict_t *ent);     // ARS: the arsenal mod's own weapons (p_weapon.c)
 void Weapon_RocketLauncher(edict_t *ent);
 void Weapon_Grenade(edict_t *ent);
 void Weapon_GrenadeLauncher(edict_t *ent);
@@ -3548,6 +3549,29 @@ const gitem_t itemlist[] = {
             "makron/pain2.wav",
             NULL
         },
+    },
+
+    // ARS: the arsenal mod's own weapons (docs/arsenal.md).  They are LAST, so no item before them
+    // changes its number, and no map has them: with `arsenal 0` nothing can pick one up.  A gun
+    // here no longer borrows a stock weapon as its stand-in; it borrows only that weapon's looks
+    // (models, icon) until it has its own.
+
+    /*QUAKED weapon_ars_nailgun (.3 .3 1) (-16 -16 -16) (16 16 16)
+    */
+    {
+        .classname          = "weapon_ars_nailgun",
+        .pickup             = Pickup_Weapon,
+        .use                = Use_Weapon,
+        .drop               = Drop_Weapon,
+        .weaponthink        = Weapon_ArsNailgun,
+        .pickup_sound       = "misc/w_pkup.wav",
+        .world_model        = "models/weapons/g_hyperb/tris.md2",
+        .world_model_flags  = EF_ROTATE,
+        .view_model         = "models/weapons/v_hyperb/tris.md2",
+        .icon               = "w_hyperblaster",
+        .pickup_name        = "Nailgun",
+        .flags              = IT_WEAPON | IT_STAY_COOP,
+        .weapmodel          = WEAP_HYPERBLASTER,
     },
 
     // end of list marker

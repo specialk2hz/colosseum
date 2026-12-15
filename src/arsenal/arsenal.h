@@ -134,7 +134,7 @@ void ARS_SpinPrecache(void);                        // g_spawn.c: a map starts
 bool ARS_SpinHolding(edict_t *ent);                 // ars_slide.c: no slide with the Spin-up in hand
 
 // ars_nail.c -- the Nailgun (key 4)
-void ARS_NailThink(edict_t *ent);                   // p_weapon.c Weapon_HyperBlaster: the stand-in never fires
+void ARS_NailThink(edict_t *ent);                   // p_weapon.c Weapon_ArsNailgun: the gun's own item never fires as its model's gun
 void ARS_NailFrame(edict_t *ent);                   // once a server frame
 int ARS_NailGauge(edict_t *ent, const char **label);
 void ARS_NailClear(edict_t *ent);

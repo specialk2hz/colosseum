@@ -39,10 +39,11 @@ static const char *const ars_slotname[ARS_SLOTS] = {
 static const char *const ars_slotguns[ARS_SLOTS][ARS_PER] = {
     [1] = { "Blaster", "Ionripper", "Chainfist", "Phalanx" },  // blaster, saber, chainsaw, Riveter (the spike gun)
     [2] = { "Shotgun", "Super Shotgun", "ETF Rifle", "Disruptor", "Prox Launcher", "Chaingun" },   // Hydra, flamethrower, Skeet Sweeper, shock scatter; then Scrapper and Overburn (the Blunderbuss was tried here and dropped)
-    [4] = { "Machinegun", "HyperBlaster" },     // Thrasher, Nailgun (the HyperBlaster moved here from key 8 as its stand-in)
+    [4] = { "Machinegun", "Nailgun" },  // Thrasher; the Nailgun is an item of its own (g_items.c)
     [5] = { "Plasma Beam" },
     [6] = { "Grenade Launcher", "Grenades", "Trap", "Tesla" },
     [7] = { "Rocket Launcher" },
+    [8] = { "HyperBlaster" },
     [9] = { "Railgun" },
     [0] = { "BFG10K" },
 };
@@ -132,7 +133,7 @@ static const char *ARS_ShownName(const gitem_t *it)
     static const char *const names[][2] = {
         { "Blaster", "Blaster" }, { "Ionripper", "Saber" }, { "Chainfist", "Chainsaw" }, { "Phalanx", "Riveter" },
         { "Shotgun", "Hydra" }, { "Super Shotgun", "Flamethrower" }, { "ETF Rifle", "Skeet Sweeper" }, { "Disruptor", "Shock Scatter" },
-        { "Prox Launcher", "Scrapper" }, { "Chaingun", "Overburn" }, { "Machinegun", "Thrasher" }, { "HyperBlaster", "Nailgun" },
+        { "Prox Launcher", "Scrapper" }, { "Chaingun", "Overburn" }, { "Machinegun", "Thrasher" },
     };
     size_t i;
 
@@ -167,7 +168,7 @@ static const char *ARS_GunName(const gitem_t *it)
         return "overburn";
     if (!Q_stricmp(it->pickup_name, "Machinegun"))
         return "thrasher";
-    if (!Q_stricmp(it->pickup_name, "HyperBlaster"))
+    if (!Q_stricmp(it->pickup_name, "Nailgun"))
         return "nailgun";
     return NULL;
 }

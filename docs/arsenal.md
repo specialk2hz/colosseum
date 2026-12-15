@@ -34,7 +34,9 @@ reuses for its own meter (charge, heat, spin, nails).
 
 ## The guns so far
 
-Stock weapons stand in for the mod's guns in the inventory; the strip shows the mod's names.
+Most guns still borrow a stock weapon as their stand-in in the inventory, and the strip shows the
+mod's names. Every stock weapon is now taken, so guns from the Nailgun on are items of their own,
+at the end of the item list (`weapon_ars_*`), wearing a stock gun's models until they have theirs.
 
 | Key | Gun | `arsenal_off` name | Fire | Alt-fire (`+use`) |
 |---|---|---|---|---|
@@ -71,6 +73,9 @@ Every cvar is in [`cvars.md`](cvars.md) under `arsenal`: the switch, `arsenal_of
 
 ## For whoever builds on it
 
+* A new gun is an item of its own: an entry at the END of `itemlist` in `g_items.c` (so no item
+  before it changes its number) and a weapon function in `p_weapon.c` that takes the fire button
+  and runs the frames of the view model it wears (`Weapon_ArsNailgun` is the pattern).
 * One file per gun, `src/arsenal/ars_<gun>.c`. A gun whose stock stand-in must not fire takes the
   fire button in a `Think` hook in the stand-in's weapon function and does its work once a server
   frame from `ARS_Hud` in `ars_select.c`.

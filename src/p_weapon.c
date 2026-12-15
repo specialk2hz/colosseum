@@ -1543,13 +1543,24 @@ void Weapon_HyperBlaster(edict_t *ent)
     static const int pause_frames[] = {0};
     static const int fire_frames[]  = {6, 7, 8, 9, 10, 11, 0};
 
-    ARS_NailThink(ent);     // ARS: as the Nailgun's stand-in the HyperBlaster never fires (arsenal)
     Weapon_Generic(ent, 5, 20, 49, 53, pause_frames, fire_frames, Weapon_HyperBlaster_Fire);
 
     // RAFAEL
     if (is_quadfire)
         Weapon_Generic(ent, 5, 20, 49, 53, pause_frames, fire_frames, Weapon_HyperBlaster_Fire);
 
+}
+
+// ARS: the arsenal mod's Nailgun, an item of its own (g_items.c, the end of the list).  It wears the
+// HyperBlaster's view model, so it runs that model's frames; the fire button is taken first, and the
+// gun's work is done once a server frame in src/arsenal/ars_nail.c.
+void Weapon_ArsNailgun(edict_t *ent)
+{
+    static const int pause_frames[] = {0};
+    static const int fire_frames[]  = {6, 7, 8, 9, 10, 11, 0};
+
+    ARS_NailThink(ent);
+    Weapon_Generic(ent, 5, 20, 49, 53, pause_frames, fire_frames, Weapon_HyperBlaster_Fire);
 }
 
 /*

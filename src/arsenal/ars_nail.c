@@ -16,9 +16,10 @@ of the License, or (at your option) any later version.
 //   climb:  a nail driven into a wall at his own feet kicks him upward, so nailing downward along
 //           a wall is a ladder made of ammunition.
 //
-// The nails out are on the gauge.  The HyperBlaster stands in for it in the inventory (moved from
-// key 8); it never fires for a person (ARS_NailThink takes the fire button).  Bots keep the stock
-// gun.  Every number is a draft for play.
+// The nails in the gun are on the gauge.  It is an item of its own, `weapon_ars_nailgun` (the first
+// arsenal gun that does not borrow a stock weapon: every one was taken); it wears the HyperBlaster's
+// models until it has its own, and never fires as one (ARS_NailThink takes the fire button).  Bots
+// are not given it.  Every number is a draft for play.
 
 #include "../g_local.h"
 #include "arsenal.h"
@@ -87,11 +88,11 @@ static bool ARS_NailInHand(edict_t *ent)
     gclient_t *cl = ent->client;
 
     return ARS_NailOwns(ent) && ent->health > 0 && !ent->deadflag && cl->pers.weapon && !cl->newweapon &&
-           !Q_stricmp(cl->pers.weapon->pickup_name, "HyperBlaster") &&
+           !Q_stricmp(cl->pers.weapon->pickup_name, "Nailgun") &&
            (cl->weaponstate == WEAPON_READY || cl->weaponstate == WEAPON_FIRING);
 }
 
-// p_weapon.c Weapon_HyperBlaster, before it looks at the fire button.
+// p_weapon.c Weapon_ArsNailgun, before it looks at the fire button.
 void ARS_NailThink(edict_t *ent)
 {
     ars_nail_t *r = ARS_Nl(ent);
